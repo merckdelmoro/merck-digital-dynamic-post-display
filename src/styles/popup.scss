@@ -1,0 +1,213 @@
+$popup-enter: 320ms;
+$popup-exit: 220ms; // Matches EXIT_DURATION in PostPopup.jsx.
+
+// These wrappers only carry Elementor's class names. Without a box of their own,
+// the widget's margin, background or position settings cannot affect the popup.
+.dpd-portal {
+	display: contents !important;
+}
+
+.dpd-popup {
+	position: fixed;
+	inset: 0;
+	z-index: 99999;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	box-sizing: border-box;
+	backdrop-filter: blur(var(--dpd-blur, 4px));
+
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	// Separate layer, so overlay color and opacity can be set independently.
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: var(--dpd-overlay, #0c0e12);
+		opacity: var(--dpd-overlay-opacity, 0.6);
+	}
+
+	&__dialog {
+		display: flex;
+		flex-direction: column;
+		width: 92vw;
+		max-width: 960px;
+		max-height: 88vh;
+		min-height: 160px;
+		overflow: hidden;
+		background-color: #fff;
+		border-radius: 18px;
+		box-shadow: 0 32px 80px -20px rgb(12 14 18 / 45%);
+		color: #2b303a;
+		outline: none;
+	}
+
+	&__header {
+		display: flex;
+		flex: none;
+		gap: 16px;
+		align-items: center;
+		padding: 18px 24px;
+		border-bottom: 1px solid rgb(128 134 146 / 20%);
+	}
+
+	.dpd-popup__title {
+		flex: 1;
+		order: 1;
+		min-width: 0;
+		margin: 0;
+		color: #16181d;
+		font-size: 1.2rem;
+		font-weight: 600;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+	}
+
+	&__close {
+		display: grid;
+		flex: none;
+		order: 2;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		margin-inline-start: auto;
+		padding: 0;
+		background-color: #f1f3f6;
+		border: 0;
+		border-radius: 50%;
+		color: #16181d;
+		cursor: pointer;
+		transition: filter 0.2s;
+
+		&:hover,
+		&:focus {
+			background-color: #f1f3f6;
+			color: #16181d;
+			filter: brightness(0.94);
+		}
+
+		svg {
+			width: 18px;
+			height: 18px;
+			fill: none;
+			stroke: currentcolor;
+			stroke-linecap: round;
+			stroke-width: 2;
+		}
+	}
+
+	&__scroll {
+		flex: 1 1 auto;
+		min-height: 0;
+		padding: 28px;
+		overflow: hidden auto;
+		overscroll-behavior: contain;
+	}
+
+	&__content {
+		animation: dpd-fade 0.3s ease;
+
+		img,
+		video,
+		iframe {
+			max-width: 100%;
+		}
+	}
+
+	&__image {
+		display: block;
+		width: 100%;
+		max-height: 420px;
+		margin-bottom: 24px;
+		object-fit: cover;
+		border-radius: 12px;
+	}
+
+	// The popup is outside .dpd, so its variables are undefined here. Following the text color suits dark popups too.
+	.dpd__spinner {
+		border: 3px solid rgb(128 134 146 / 25%);
+		border-top-color: currentcolor;
+	}
+
+	&__notice {
+		padding: 40px 16px;
+		text-align: center;
+	}
+
+	&__link {
+		display: inline-block;
+		margin-top: 24px;
+	}
+
+	// Animations. Entering and leaving share the same keyframes.
+	&:not(.enter-none, .exit-none) {
+		animation: dpd-fade $popup-enter ease both;
+	}
+
+	&.is-closing:not(.exit-none) {
+		animation: dpd-popup-out $popup-exit ease both;
+	}
+
+	@each $name, $from in (zoom: scale(0.94), slide-up: translateY(36px), slide-down: translateY(-36px), slide-left: translateX(48px)) {
+		&.enter-#{$name} &__dialog {
+			animation: dpd-in-#{$name} $popup-enter cubic-bezier(0.2, 0.8, 0.3, 1) both;
+		}
+
+		&.exit-#{$name} &__dialog {
+			animation: dpd-out-#{$name} $popup-exit ease both;
+		}
+
+		@at-root {
+			@keyframes dpd-in-#{$name} {
+				from {
+					transform: $from;
+				}
+			}
+
+			@keyframes dpd-out-#{$name} {
+				to {
+					transform: $from;
+				}
+			}
+		}
+	}
+}
+
+@keyframes dpd-popup-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@media (max-width: 767px) {
+	.dpd-popup {
+		padding: 12px;
+
+		&__header {
+			padding: 14px 18px;
+		}
+
+		&__scroll {
+			padding: 20px 18px;
+		}
+
+		&.is-mobile-full {
+			padding: 0;
+
+			.dpd-popup__dialog {
+				width: 100% !important;
+				max-width: none !important;
+				height: 100dvh !important;
+				max-height: none !important;
+				border-radius: 0 !important;
+			}
+		}
+	}
+}

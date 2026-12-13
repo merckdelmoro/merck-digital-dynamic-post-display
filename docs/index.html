@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Post Display: Documentation</title>
+<style>
+:root {
+	--ink: #16181d; --text: #414855; --muted: #666d7a; --line: #e3e6eb; --bg: #fff; --soft: #f6f7f9;
+	--accent: #a8431f; --warn-bg: #fdf3ec; --radius: 14px;
+	color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 32px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif; }
+h1, h2, h3, h4 { color: var(--ink); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.05; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 650; letter-spacing: -.02em; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+p { margin: 0; max-width: 66ch; }
+a { color: var(--ink); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; border-radius: 4px; }
+code { padding: .12em .4em; background: var(--soft); border: 1px solid var(--line); border-radius: 5px; color: var(--ink); font: .86em/1.5 "Cascadia Code", Consolas, ui-monospace, monospace; overflow-wrap: anywhere; }
+pre { margin: 16px 0 0; padding: 18px 20px; background: var(--ink); border-radius: 10px; overflow-x: auto; }
+pre code { padding: 0; background: none; border: 0; color: #eef0f4; overflow-wrap: normal; }
+
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+.nav { position: sticky; top: 0; height: 100vh; padding: 36px 24px; background: var(--soft); border-right: 1px solid var(--line); overflow-y: auto; }
+.brand { display: block; margin-bottom: 28px; color: var(--ink); font-weight: 650; line-height: 1.3; text-decoration: none; }
+.brand small { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+.nav ul { margin: 0; padding: 0; list-style: none; }
+.nav li a { display: block; padding: 6px 10px; margin-left: -10px; border-radius: 7px; color: var(--text); font-size: .92rem; text-decoration: none; }
+.nav li a:hover { background: #e9ecf0; color: var(--ink); }
+.nav ul ul a { padding-left: 24px; color: var(--muted); font-size: .87rem; }
+
+main { min-width: 0; padding: 72px clamp(20px, 5vw, 80px) 96px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+section { margin-top: 96px; }
+section > p { margin-top: 14px; }
+.lead { margin-top: 22px; font-size: 1.2rem; line-height: 1.55; }
+.facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 30px 0 48px; padding: 0; }
+.facts dt { color: var(--muted); font-size: .82rem; }
+.facts dd { margin: 0; color: var(--ink); font-weight: 600; }
+
+figure { margin: 24px 0 0; }
+figure a { display: block; overflow: hidden; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 18px 44px -28px rgb(22 24 29 / 40%); transition: border-color .2s; }
+figure a:hover { border-color: #b7bdc8; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 12px; color: var(--muted); font-size: .9rem; max-width: 66ch; }
+.feature { margin-top: 64px; }
+.feature > p { margin-top: 8px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; align-items: start; }
+.devices { display: grid; grid-template-columns: 2.1fr 1fr 1fr; gap: 24px; align-items: start; }
+
+.steps { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 22px; }
+.steps li { position: relative; padding-left: 48px; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #c9cdd5; border-radius: 50%; color: var(--ink); font-size: .88rem; font-weight: 600; }
+.steps strong { display: block; color: var(--ink); }
+
+.note { margin-top: 24px; padding: 18px 22px; background: var(--warn-bg); border: 1px solid #f0d4c3; border-radius: 12px; }
+.note strong { color: var(--accent); }
+.note.plain { background: var(--soft); border-color: var(--line); }
+.note.plain strong { color: var(--ink); }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+th, td { padding: 11px 18px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-size: .82rem; font-weight: 500; }
+td:first-child { color: var(--ink); font-weight: 550; width: 27%; }
+td:nth-child(2) { width: 24%; }
+.two td:nth-child(2) { width: auto; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { padding: 17px 4px; color: var(--ink); font-weight: 600; cursor: pointer; }
+summary span { margin-left: 8px; color: var(--muted); font-size: .88rem; font-weight: 400; }
+details .scroll { padding: 0 4px 22px 22px; }
+h3.group { margin: 40px 0 14px; }
+.links { margin: 20px 0 0; padding: 0; list-style: none; }
+.links li { padding: 14px 0; border-top: 1px solid var(--line); }
+.links span { display: block; color: var(--muted); font-size: .92rem; }
+
+@media (max-width: 900px) {
+	.shell { display: block; }
+	.nav { position: static; height: auto; padding: 20px; border-right: 0; border-bottom: 1px solid var(--line); }
+	.brand { margin-bottom: 12px; }
+	.nav > ul { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+	.nav ul ul { display: none; }
+	main { padding-top: 44px; }
+	section { margin-top: 72px; }
+}
+@media (max-width: 640px) {
+	.pair { grid-template-columns: 1fr; }
+	.devices { grid-template-columns: 1fr 1fr; }
+	.devices figure:first-child { grid-column: 1 / -1; }
+	table { min-width: 520px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print {
+	.nav { display: none; } .shell { display: block; } main { padding: 0; }
+	figure, tr, .note { break-inside: avoid; } figure a { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="nav" aria-label="Documentation">
+	<a class="brand" href="#top">Dynamic Post Display<small>Documentation, version 1.0.0</small></a>
+	<ul>
+		<li><a href="#start">Quick start</a></li>
+		<li><a href="#features">Features</a>
+			<ul>
+				<li><a href="#layouts">Layouts</a></li>
+				<li><a href="#pagination">Pagination</a></li>
+				<li><a href="#popup">Popup</a></li>
+				<li><a href="#card">Card content</a></li>
+				<li><a href="#states">Loading and empty states</a></li>
+				<li><a href="#responsive">Responsive</a></li>
+			</ul>
+		</li>
+		<li><a href="#settings">Settings reference</a></li>
+		<li><a href="#how">How it works</a></li>
+		<li><a href="#filters">Developer filters</a></li>
+		<li><a href="#help">Troubleshooting</a></li>
+		<li><a href="#more">More documents</a></li>
+	</ul>
+</nav>
+
+<main id="top"><div class="wrap">
+	<header>
+		<h1>Dynamic Post Display</h1>
+		<p class="lead">An Elementor widget that shows any public post type as a grid, masonry, list or slider, and opens each post in a popup without leaving the page.</p>
+		<dl class="facts">
+			<div><dt>WordPress</dt><dd>6.2 or newer</dd></div>
+			<div><dt>PHP</dt><dd>8.1 or newer</dd></div>
+			<div><dt>Elementor</dt><dd>3.20 or newer, free or Pro</dd></div>
+			<div><dt>License</dt><dd>GPL-2.0-or-later</dd></div>
+		</dl>
+		<figure>
+			<a href="screenshots/01-grid-numbered-pagination.png"><img src="screenshots/01-grid-numbered-pagination.png" width="2560" height="2414" alt="Six post cards in a three-column grid with numbered pagination below"></a>
+			<figcaption>The grid layout with numbered pagination. Screenshots use the component demo with sample content and default styling. Select any image to open it at full size.</figcaption>
+		</figure>
+	</header>
+
+	<section id="start">
+		<h2>Quick start</h2>
+		<ol class="steps">
+			<li><strong>Install Elementor</strong>The plugin shows an admin notice and stays inactive if Elementor is missing or too old.</li>
+			<li><strong>Upload the plugin</strong>In WordPress, open Plugins, Add New, Upload Plugin and choose <code>merck-digital-dynamic-post-display.zip</code> from the <code>dist</code> folder.</li>
+			<li><strong>Add the widget</strong>Edit a page with Elementor, search for “Dynamic Post Display” and drag it onto the page.</li>
+			<li><strong>Choose a post type and layout</strong>The defaults show your six latest posts in a grid, with a Read More button that opens a popup.</li>
+		</ol>
+		<div class="note plain"><strong>No ZIP file?</strong> Create it with Node.js 20.19 or newer:
+<pre><code>git clone https://github.com/merckdelmoro/merck-digital-dynamic-post-display.git
+cd merck-digital-dynamic-post-display
+npm install
+npm run package</code></pre></div>
+	</section>
+
+	<section id="features">
+		<h2>Features</h2>
+
+		<div class="feature" id="layouts">
+			<h3>Layouts</h3>
+			<p>Switch between grid, masonry, list and slider in one control. Masonry keeps each card at its own height and fills the shortest column first. Columns, visible slides, gaps and image ratio can differ per device.</p>
+			<figure>
+				<a href="screenshots/02-list-layout.png"><img loading="lazy" src="screenshots/02-list-layout.png" width="2560" height="2124" alt="Three posts in a list, each with its image on the left and text on the right"></a>
+				<figcaption>The list layout with previous and next pagination. The image can sit on either side, and cards stack on phones.</figcaption>
+			</figure>
+			<figure>
+				<a href="screenshots/03-slider.png"><img loading="lazy" src="screenshots/03-slider.png" width="2560" height="1288" alt="Slider with three visible cards, arrows and dots"></a>
+				<figcaption>The slider supports arrows, dots, dragging, swiping, arrow keys, autoplay and an endless loop. Its script loads only on pages that use it.</figcaption>
+			</figure>
+			<figure>
+				<a href="screenshots/04-slider-center-mode.png"><img loading="lazy" src="screenshots/04-slider-center-mode.png" width="2560" height="1598" alt="Slider in center mode with one full card and parts of its neighbours"></a>
+				<figcaption>Center mode with 1.8 visible slides. Fractions let neighbouring cards peek in.</figcaption>
+			</figure>
+		</div>
+
+		<div class="feature" id="pagination">
+			<h3>Pagination</h3>
+			<p>Choose numbers, previous and next, a load more button, or infinite scroll. Posts change without reloading the page, and a failed page change keeps the posts already on screen.</p>
+			<figure>
+				<a href="screenshots/05-load-more.png"><img loading="lazy" src="screenshots/05-load-more.png" width="2560" height="2174" alt="Three posts above three placeholder cards while more posts load"></a>
+				<figcaption>Load more in progress. Placeholders hold the space, so the page does not jump. These cards have no button; the entire card is clickable.</figcaption>
+			</figure>
+		</div>
+
+		<div class="feature" id="popup">
+			<h3>Popup</h3>
+			<p>A popup loads the full post on demand, including posts designed with Elementor. It closes with the button, the Escape key or a click outside, keeps keyboard focus inside, and returns focus to the card afterwards.</p>
+			<figure>
+				<a href="screenshots/06-popup.png"><img loading="lazy" src="screenshots/06-popup.png" width="2560" height="1600" alt="Post content in a popup over a blurred page"></a>
+				<figcaption>The default popup. Size, position, animation, overlay and blur are adjustable.</figcaption>
+			</figure>
+			<div class="pair">
+				<figure>
+					<a href="screenshots/07-popup-featured-image.png"><img loading="lazy" src="screenshots/07-popup-featured-image.png" width="2560" height="1600" alt="Popup with a featured image above the text"></a>
+					<figcaption>With the featured image turned on.</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/09-popup-password-protected.png"><img loading="lazy" src="screenshots/09-popup-password-protected.png" width="2560" height="1600" alt="Popup explaining that the content is password protected, with a button to open the full page"></a>
+					<figcaption>Password-protected posts show a notice, never the content.</figcaption>
+				</figure>
+			</div>
+		</div>
+
+		<div class="feature" id="card">
+			<h3>Card content</h3>
+			<p>Each part of a card has its own switch: image, title, excerpt, content, dates, author, categories, tags and custom fields.</p>
+			<figure>
+				<a href="screenshots/12-card-elements.png"><img loading="lazy" src="screenshots/12-card-elements.png" width="2560" height="1426" alt="Cards showing author, dates, custom fields, categories and tags"></a>
+				<figcaption>Cards with author, modified date, tags and two custom fields turned on.</figcaption>
+			</figure>
+			<figure>
+				<a href="screenshots/11-image-placeholder.png"><img loading="lazy" src="screenshots/11-image-placeholder.png" width="2560" height="1200" alt="Two cards with a placeholder icon instead of a photo"></a>
+				<figcaption>A placeholder covers posts without a featured image and images that fail to load. You can supply your own.</figcaption>
+			</figure>
+		</div>
+
+		<div class="feature" id="states">
+			<h3>Loading and empty states</h3>
+			<p>Visitors always see what is happening, whether content is on its way, missing or unavailable.</p>
+			<div class="pair">
+				<figure>
+					<a href="screenshots/10-skeleton-grid.png"><img loading="lazy" src="screenshots/10-skeleton-grid.png" width="2560" height="1174" alt="Three grey placeholder cards"></a>
+					<figcaption>Skeleton cards follow the selected card elements.</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/08-popup-loading.png"><img loading="lazy" src="screenshots/08-popup-loading.png" width="2560" height="1600" alt="Popup with its title and a loading spinner"></a>
+					<figcaption>The popup opens at once and fills in when ready.</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/13-error-retry.png"><img loading="lazy" src="screenshots/13-error-retry.png" width="2560" height="510" alt="Error message with a Try again button"></a>
+					<figcaption>A failed request offers a retry.</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/14-empty-state.png"><img loading="lazy" src="screenshots/14-empty-state.png" width="2560" height="398" alt="Message reading No posts found"></a>
+					<figcaption>The empty message is editable.</figcaption>
+				</figure>
+			</div>
+		</div>
+
+		<div class="feature" id="responsive">
+			<h3>Responsive</h3>
+			<p>By default the grid uses three columns on desktop, two on tablet and one on mobile. The popup can fill the whole screen on phones.</p>
+			<div class="devices">
+				<figure>
+					<a href="screenshots/15-tablet.png"><img loading="lazy" src="screenshots/15-tablet.png" width="1640" height="2338" alt="Two-column grid on a tablet"></a>
+					<figcaption>Tablet, 820 px</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/16-mobile.png"><img loading="lazy" src="screenshots/16-mobile.png" width="780" height="2232" alt="Single-column grid on a phone"></a>
+					<figcaption>Mobile, 390 px</figcaption>
+				</figure>
+				<figure>
+					<a href="screenshots/17-mobile-popup.png"><img loading="lazy" src="screenshots/17-mobile-popup.png" width="780" height="1688" alt="Full-screen popup on a phone"></a>
+					<figcaption>Full-screen popup</figcaption>
+				</figure>
+			</div>
+		</div>
+	</section>
+
+	<section id="settings">
+		<h2>Settings reference</h2>
+		<p>Panels appear in this order in the Elementor sidebar. Some controls show only when a related setting is on.</p>
+
+		<h3 class="group">Content tab</h3>
+		<details open><summary>Content Source <span>which posts to show</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Post Type</td><td>Posts</td><td>Any public post type. Media files and Elementor templates are left out.</td></tr>
+			<tr><td>Show Only These Posts</td><td>None</td><td>Limits the widget to selected posts.</td></tr>
+			<tr><td>Exclude Posts</td><td>None</td><td>Removes selected posts.</td></tr>
+			<tr><td>Include Terms, Exclude Terms</td><td>None</td><td>Filters by categories, tags and custom taxonomies of the post type.</td></tr>
+			<tr><td>Match Taxonomies</td><td>Any</td><td>Any or All, when included terms come from more than one taxonomy.</td></tr>
+		</table></div></details>
+		<details><summary>Query Settings <span>how many, in what order</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Posts Per Page</td><td>6</td><td>From 1 to 100.</td></tr>
+			<tr><td>Maximum Posts</td><td>0, no limit</td><td>Total across all pages. Needs pagination.</td></tr>
+			<tr><td>Order By</td><td>Date</td><td>Date, Title, Modified Date, Menu Order or Random.</td></tr>
+			<tr><td>Order</td><td>Descending</td><td>Hidden when the order is random.</td></tr>
+			<tr><td>Offset</td><td>0</td><td>Skips this many posts at the start.</td></tr>
+			<tr><td>Authors</td><td>All</td><td>Limits posts to selected authors.</td></tr>
+			<tr><td>Search Keyword</td><td>Empty</td><td>Shows only posts that match the keyword.</td></tr>
+		</table></div></details>
+		<details><summary>Layout Settings <span>grid, masonry, list and slider</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Layout</td><td>Grid</td><td>Grid, Masonry, List or Slider.</td></tr>
+			<tr><td>Columns</td><td>3, 2, 1</td><td>Grid and masonry. Desktop, tablet and mobile.</td></tr>
+			<tr><td>Visible Slides</td><td>3, 2, 1</td><td>Slider. Accepts steps of 0.1.</td></tr>
+			<tr><td>Slides to Scroll</td><td>1</td><td>Slider.</td></tr>
+			<tr><td>Direction</td><td>Horizontal, vertical on mobile</td><td>List. Image beside or above the text.</td></tr>
+			<tr><td>Image Position, Image Width</td><td>Left, 35%</td><td>List.</td></tr>
+			<tr><td>Divider</td><td>Off</td><td>List. Line between items.</td></tr>
+			<tr><td>Image Placement</td><td>Above Content</td><td>Grid, masonry and slider.</td></tr>
+			<tr><td>Horizontal Gap, Vertical Gap</td><td>28 px</td><td>Space between cards.</td></tr>
+			<tr><td>Equal Height</td><td>On</td><td>Not for masonry. When off, Card Alignment sets top, middle or bottom.</td></tr>
+			<tr><td>Autoplay</td><td>Off</td><td>Slider. Speed starts at 4000 ms, with Pause on Hover on. Off for visitors who prefer reduced motion.</td></tr>
+			<tr><td>Transition Speed</td><td>450 ms</td><td>Slider.</td></tr>
+			<tr><td>Infinite Loop, Navigation Arrows, Pagination Dots, Drag and Swipe</td><td>On</td><td>Slider.</td></tr>
+			<tr><td>Center Mode</td><td>Off</td><td>Slider. Centers the current slide.</td></tr>
+		</table></div></details>
+		<details><summary>Display Elements <span>what each card contains</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Featured Image</td><td>On</td><td>With image size, aspect ratio (3:2) and object fit (Cover).</td></tr>
+			<tr><td>Image Placeholder</td><td>On</td><td>Default icon, or your own image.</td></tr>
+			<tr><td>Title</td><td>On, H3</td><td>H1 to H6, DIV or P.</td></tr>
+			<tr><td>Excerpt</td><td>On, 20 words</td><td>Uses the start of the content when no excerpt is written.</td></tr>
+			<tr><td>Content</td><td>Off, 60 words</td><td>Shortened plain text.</td></tr>
+			<tr><td>Publication Date, Categories</td><td>On</td><td>Dates follow the site format unless Date Format is filled in.</td></tr>
+			<tr><td>Modified Date, Author, Tags</td><td>Off</td><td>Extra details.</td></tr>
+			<tr><td>Custom Fields</td><td>Off</td><td>A list of field keys and labels. Empty fields are skipped. Keys starting with an underscore are private.</td></tr>
+			<tr><td>Content Alignment</td><td>Not set</td><td>Start, center or end.</td></tr>
+			<tr><td>Empty Message</td><td>No posts found.</td><td>Shown when nothing matches.</td></tr>
+		</table></div></details>
+		<details><summary>Pagination <span>moving between pages</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Pagination</td><td>Off</td><td>Turns pagination on.</td></tr>
+			<tr><td>Type</td><td>Numbers</td><td>Numbers, Previous / Next, Load More Button or Infinite Scroll.</td></tr>
+			<tr><td>Labels</td><td>Previous, Next, Load More, Loading…</td><td>Button text.</td></tr>
+			<tr><td>Alignment</td><td>Center</td><td>Start, center or end.</td></tr>
+		</table></div></details>
+		<details><summary>Content Interaction <span>what a click does</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Click Action</td><td>Open Popup</td><td>Open Popup or Go to Single Post.</td></tr>
+			<tr><td>View Content Button</td><td>On, Read More</td><td>With text, alignment and position.</td></tr>
+			<tr><td>Make Entire Item Clickable</td><td>On</td><td>Available when the button is off.</td></tr>
+		</table></div></details>
+		<details><summary>Popup Settings <span>only with Open Popup</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Show Title, Show Close Button, Close on Overlay Click</td><td>On</td><td>Escape always closes the popup.</td></tr>
+			<tr><td>Show Featured Image</td><td>Off</td><td>Not added to posts designed with Elementor.</td></tr>
+			<tr><td>Show Full Page Link</td><td>Off</td><td>Adds a link to the post.</td></tr>
+			<tr><td>Width, Maximum Width</td><td>92vw, 960 px</td><td>Popup width.</td></tr>
+			<tr><td>Height, Maximum Height</td><td>Automatic, 88vh</td><td>Longer content scrolls inside.</td></tr>
+			<tr><td>Horizontal and Vertical Position</td><td>Center</td><td>Where the popup sits on screen.</td></tr>
+			<tr><td>Entrance and Exit Animation</td><td>Slide Up, Fade</td><td>Fade, Zoom, Slide Up, Slide Down, Slide Left or None.</td></tr>
+			<tr><td>Full Screen on Mobile</td><td>Off</td><td>Fills screens up to 767 px wide.</td></tr>
+		</table></div></details>
+		<details><summary>Loading Settings <span>skeleton placeholders</span></summary><div class="scroll"><table>
+			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
+			<tr><td>Skeleton Loading</td><td>On</td><td>When off, a spinner is shown on first load. Popups always use a spinner.</td></tr>
+			<tr><td>Skeleton Items</td><td>0</td><td>0 uses the number of posts per page. Maximum 24.</td></tr>
+		</table></div></details>
+
+		<h3 class="group">Style tab</h3>
+		<div class="scroll"><table class="two">
+			<tr><th>Panel</th><th>Controls</th></tr>
+			<tr><td>Container</td><td>Background, padding, margin, border, radius and shadow.</td></tr>
+			<tr><td>Post Card</td><td>Padding, element spacing, radius, background, border, shadow, hover lift, transition and divider color.</td></tr>
+			<tr><td>Featured Image</td><td>Width, height, radius, placeholder colors, filters and hover zoom.</td></tr>
+			<tr><td>Typography</td><td>Color and typography for title, excerpt and content, plus title hover color.</td></tr>
+			<tr><td>Metadata</td><td>Color, typography and spacing, plus the look of category and tag labels.</td></tr>
+			<tr><td>Buttons</td><td>Colors for normal and hover states, typography, padding and radius.</td></tr>
+			<tr><td>Pagination</td><td>Button styles including the active page, spacing and distance from posts.</td></tr>
+			<tr><td>Slider</td><td>Arrow size, colors and radius; dot size and colors.</td></tr>
+			<tr><td>Popup</td><td>Overlay color, opacity and blur; padding, radius, title, text and close button.</td></tr>
+			<tr><td>Skeleton Loader</td><td>Base and shimmer colors, radius, line spacing and animation speed.</td></tr>
+		</table></div>
+	</section>
+
+	<section id="how">
+		<h2>How it works</h2>
+		<p>PHP decides which posts a visitor may see. React draws the interface and asks for more when needed.</p>
+		<ol class="steps">
+			<li><strong>The page loads</strong>The widget prints an empty container with its display settings and a signed copy of the query. Visitors can read the query but cannot change it.</li>
+			<li><strong>The browser asks for posts</strong>A skeleton appears while the signed query and page number are sent to WordPress.</li>
+			<li><strong>WordPress checks and answers</strong>It verifies the request, cleans the query again and returns the posts. Results for signed-out visitors are cached for up to five minutes; saving a post clears them.</li>
+			<li><strong>A visitor opens a post</strong>The popup requests that post. WordPress checks access, renders the content, and lists the styles and scripts it needs. The browser loads only what is missing.</li>
+		</ol>
+		<div class="note plain"><strong>Good to know.</strong> Cards are drawn by JavaScript, so crawlers that do not run it will not see them. Private posts and drafts are refused to visitors without access.</div>
+	</section>
+
+	<section id="filters">
+		<h2>Developer filters</h2>
+		<p>Use these in a theme or companion plugin. Card results are cached and shared, so query and card filters must not depend on the individual visitor.</p>
+		<div class="scroll" style="margin-top:20px"><table>
+			<tr><th>Filter</th><th>Arguments</th><th>Purpose</th></tr>
+			<tr><td><code>mddpd_post_types</code></td><td><code>$types</code></td><td>Selectable post types.</td></tr>
+			<tr><td><code>mddpd_query_args</code></td><td><code>$args, $config</code></td><td>The WP_Query arguments.</td></tr>
+			<tr><td><code>mddpd_post_data</code></td><td><code>$data, $post, $config</code></td><td>Data sent for each card.</td></tr>
+			<tr><td><code>mddpd_can_view_post</code></td><td><code>$visible, $post</code></td><td>Popup access, for example for memberships.</td></tr>
+			<tr><td><code>mddpd_allow_protected_meta</code></td><td><code>false, $key</code></td><td>Allows a field key that starts with an underscore.</td></tr>
+			<tr><td><code>mddpd_query_cache_ttl</code></td><td><code>$seconds</code></td><td>How long visitor results are cached.</td></tr>
+		</table></div>
+<pre><code>// Cache results for one minute instead of five.
+add_filter( 'mddpd_query_cache_ttl', fn() => MINUTE_IN_SECONDS );</code></pre>
+	</section>
+
+	<section id="help">
+		<h2>Troubleshooting</h2>
+		<div class="scroll" style="margin-top:20px"><table class="two">
+			<tr><th>What you see</th><th>What to do</th></tr>
+			<tr><td>The widget is not listed</td><td>Activate Elementor 3.20 or newer.</td></tr>
+			<tr><td>Notice about missing compiled assets</td><td>Run <code>npm install</code> and <code>npm run build</code> in the plugin folder.</td></tr>
+			<tr><td>Posts never load</td><td>Check that a firewall or security plugin does not block <code>admin-ajax.php</code>.</td></tr>
+			<tr><td>A custom field is missing</td><td>Fill in the field. Keys that start with an underscore need the <code>mddpd_allow_protected_meta</code> filter.</td></tr>
+			<tr><td>New posts appear late</td><td>Clear any page or CDN cache. The plugin clears its own cache when a post is saved.</td></tr>
+		</table></div>
+	</section>
+
+	<section id="more">
+		<h2>More documents</h2>
+		<ul class="links">
+			<li><a href="../HANDOFF.md">Handoff</a><span>Project status, known issues, next steps and release checklist.</span></li>
+			<li><a href="installation.md">Installation</a><span>Requirements, packaging and setup inside a WordPress site.</span></li>
+			<li><a href="development.md">Development</a><span>Commands, the component demo and how to add a setting.</span></li>
+			<li><a href="architecture.md">Architecture</a><span>Design decisions behind loading, the popup and the builds.</span></li>
+		</ul>
+	</section>
+</div></main>
+</div>
+</body>
+</html>

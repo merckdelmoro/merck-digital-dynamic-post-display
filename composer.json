@@ -1,0 +1,20 @@
+{
+	"name": "merckdelmoro/merck-digital-dynamic-post-display",
+	"description": "Elementor widget that displays any post type as a grid, masonry, list or slider.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"authors": [
+		{
+			"name": "merckdelmoro",
+			"homepage": "https://profiles.wordpress.org/merckdelmoro"
+		}
+	],
+	"require": {
+		"php": ">=8.1"
+	},
+	"autoload": {
+		"psr-4": {
+			"MerckDigital\\DynamicPostDisplay\\": "includes/"
+		}
+	}
+}

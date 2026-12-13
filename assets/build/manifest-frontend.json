@@ -1,0 +1,12 @@
+{
+  "src/index.jsx": {
+    "file": "frontend.js",
+    "name": "index",
+    "src": "src/index.jsx",
+    "isEntry": true
+  },
+  "style.css": {
+    "file": "frontend.css",
+    "src": "style.css"
+  }
+}

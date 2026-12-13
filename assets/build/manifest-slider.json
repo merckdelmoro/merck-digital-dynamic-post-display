@@ -1,0 +1,8 @@
+{
+  "src/slider.js": {
+    "file": "slider.js",
+    "name": "slider",
+    "src": "src/slider.js",
+    "isEntry": true
+  }
+}

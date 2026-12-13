@@ -1,0 +1,26 @@
+{
+	"name": "merck-digital-dynamic-post-display",
+	"version": "1.0.0",
+	"private": true,
+	"license": "GPL-2.0-or-later",
+	"author": "merckdelmoro (https://profiles.wordpress.org/merckdelmoro)",
+	"type": "module",
+	"scripts": {
+		"dev": "vite --config vite.demo.config.js",
+		"watch": "vite build --watch",
+		"build": "vite build && vite build --mode slider",
+		"preview": "vite build --config vite.demo.config.js && vite preview --config vite.demo.config.js",
+		"test": "node --test",
+		"package": "npm run build && node scripts/package.mjs"
+	},
+	"devDependencies": {
+		"@vitejs/plugin-react": "^6.3.1",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"sass": "^1.109.0",
+		"vite": "^8.4.2"
+	},
+	"engines": {
+		"node": ">=20.19"
+	}
+}

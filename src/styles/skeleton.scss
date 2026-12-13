@@ -1,0 +1,67 @@
+.dpd-bone {
+	position: relative;
+	display: block;
+	flex: none;
+	height: 12px;
+	max-width: 100%;
+	overflow: hidden;
+	background-color: var(--dpd-sk-base, #eceef2);
+	border-radius: var(--dpd-sk-radius, 6px);
+
+	// Moving a pseudo-element is cheaper than animating a background position.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: linear-gradient(90deg, transparent, var(--dpd-sk-shine, #f8f9fb), transparent);
+		transform: translateX(-100%);
+		animation: dpd-shimmer var(--dpd-sk-speed, 1600ms) ease-in-out infinite;
+	}
+
+	&--title {
+		height: 22px;
+	}
+
+	&--fill {
+		width: 100%;
+		height: 100%;
+		border-radius: 0;
+	}
+
+	&--button {
+		align-self: var(--dpd-justify, flex-start);
+		width: 112px;
+		height: 41px;
+		margin-top: auto;
+	}
+}
+
+.dpd-card.is-skeleton {
+	pointer-events: none;
+
+	.dpd-card__body {
+		gap: var(--dpd-sk-gap, 12px);
+	}
+
+	// With original image proportions there is no size to copy, so a common one is assumed.
+	.dpd-card__media:not([style]) {
+		min-height: 120px;
+	}
+
+	.dpd-bone:not([class*='--']) {
+		margin-inline: var(--dpd-sk-inline, 0);
+	}
+}
+
+@keyframes dpd-shimmer {
+	60%,
+	100% {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dpd-bone::after {
+		display: none;
+	}
+}

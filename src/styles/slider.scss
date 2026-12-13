@@ -1,0 +1,126 @@
+.dpd-slider {
+	--arrow: var(--dpd-arrow, 44px);
+
+	&__frame {
+		position: relative;
+	}
+
+	&__viewport {
+		// Vertical room keeps card shadows and the hover lift from being clipped.
+		margin: -20px 0;
+		padding: 20px 0;
+		overflow: hidden;
+
+		&.is-draggable {
+			cursor: grab;
+			touch-action: pan-y;
+			user-select: none;
+
+			&:active {
+				cursor: grabbing;
+			}
+		}
+	}
+
+	&__track {
+		display: flex;
+		gap: var(--dpd-gap-x, 28px);
+		align-items: var(--dpd-align, start);
+		transition: transform 0ms cubic-bezier(0.25, 0.8, 0.3, 1);
+	}
+
+	&__slide {
+		display: flex;
+		flex: 0 0 calc((100% - (var(--dpd-slides, 3) - 1) * var(--dpd-gap-x, 28px)) / var(--dpd-slides, 3));
+		min-width: 0;
+
+		.dpd-card {
+			flex: 1 1 100%;
+		}
+	}
+
+	&__arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: var(--arrow);
+		height: var(--arrow);
+		padding: 0;
+		background-color: #fff;
+		border: 1px solid #e6e8ec;
+		border-radius: 50%;
+		box-shadow: 0 4px 14px rgb(22 24 29 / 12%);
+		color: #16181d;
+		cursor: pointer;
+		transform: translateY(-50%);
+		transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+
+		&.is-prev {
+			inset-inline-start: 8px;
+		}
+
+		&.is-next {
+			inset-inline-end: 8px;
+		}
+
+		&:hover:not(:disabled) {
+			background-color: #16181d;
+			color: #fff;
+		}
+
+		&:disabled {
+			opacity: 0.35;
+			cursor: default;
+		}
+
+		svg {
+			width: 45%;
+			height: 45%;
+			fill: none;
+			stroke: currentcolor;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-width: 2;
+		}
+
+		[dir='rtl'] & svg {
+			transform: scaleX(-1);
+		}
+	}
+
+	&__dots {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		min-height: 24px;
+		margin-top: 20px;
+	}
+
+	// The button is larger than the visible dot, which keeps it easy to tap.
+	&__dot {
+		display: grid;
+		place-items: center;
+		min-width: 24px;
+		min-height: 24px;
+		padding: 0 4px;
+		background: none !important;
+		border: 0;
+		cursor: pointer;
+
+		&::before {
+			content: '';
+			width: var(--dpd-dot, 8px);
+			height: var(--dpd-dot, 8px);
+			background-color: var(--dpd-dot-color, #cdd1d9);
+			border-radius: 99px;
+			transition: width 0.25s, background-color 0.25s;
+		}
+
+		&.is-active::before {
+			width: calc(var(--dpd-dot, 8px) * 2.5);
+			background-color: var(--dpd-dot-active, #16181d);
+		}
+	}
+}
