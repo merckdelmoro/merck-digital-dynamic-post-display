@@ -33,7 +33,8 @@ final class Sanitizer {
 			'excludeIds'    => self::ids( $raw['excludeIds'] ?? array() ),
 			'authors'       => self::ids( $raw['authors'] ?? array() ),
 			'search'        => sanitize_text_field( self::text( $raw['search'] ?? '' ) ),
-			'perPage'       => max( 1, min( self::MAX_PER_PAGE, (int) ( $raw['perPage'] ?? 6 ) ) ),
+			'perPage'       => self::per_page( $raw['perPage'] ?? 6 ),
+			'perPageSizes'  => self::per_page_sizes( $raw['perPageSizes'] ?? array() ),
 			'limit'         => max( 0, (int) ( $raw['limit'] ?? 0 ) ),
 			'offset'        => max( 0, (int) ( $raw['offset'] ?? 0 ) ),
 			'orderby'       => in_array( $orderby, self::ORDERBY, true ) ? $orderby : 'date',
@@ -58,6 +59,20 @@ final class Sanitizer {
 		$value = is_string( $value ) ? explode( ',', $value ) : (array) $value;
 		$value = array_filter( $value, 'is_scalar' );
 		return array_values( array_unique( array_filter( array_map( 'absint', $value ) ) ) );
+	}
+
+	private static function per_page( mixed $value ): int {
+		return max( 1, min( self::MAX_PER_PAGE, is_scalar( $value ) ? (int) $value : 1 ) );
+	}
+
+	/**
+	 * Page sizes a visitor's device may request. Empty values inherit, so they add nothing.
+	 *
+	 * @return int[]
+	 */
+	private static function per_page_sizes( mixed $values ): array {
+		$values = array_filter( (array) $values, 'is_numeric' );
+		return array_values( array_unique( array_map( array( self::class, 'per_page' ), $values ) ) );
 	}
 
 	private static function text( mixed $value ): string {

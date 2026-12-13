@@ -26,7 +26,7 @@
 		grid-template-columns: repeat(var(--dpd-cols, 3), minmax(0, 1fr));
 		grid-auto-rows: var(--dpd-auto-rows, auto);
 		gap: var(--dpd-gap-y, 28px) var(--dpd-gap-x, 28px);
-		align-items: var(--dpd-align, start);
+		align-items: var(--dpd-equal, var(--dpd-align, start));
 	}
 
 	// PostMasonry.jsx sets each card's column and top margin.
@@ -60,7 +60,7 @@
 		}
 
 		.dpd-card__body {
-			justify-content: var(--dpd-align, center);
+			justify-content: var(--dpd-equal, var(--dpd-align, center));
 		}
 
 		&.has-divider .dpd-card + .dpd-card::before {

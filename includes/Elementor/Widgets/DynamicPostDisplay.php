@@ -25,6 +25,22 @@ final class DynamicPostDisplay extends Widget_Base {
 	private const TITLE_TAGS = array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'p' );
 	private const ELEMENTS   = array( 'image', 'title', 'excerpt', 'content', 'date', 'modified', 'author', 'categories', 'tags', 'custom_fields' );
 
+	/** Responsive settings that the conditions of other settings depend on. */
+	private const CONDITION_SETTINGS = array(
+		'layout',
+		'autoplay',
+		'equal_height',
+		'list_divider',
+		'show_image',
+		'show_title',
+		'show_excerpt',
+		'show_content',
+		'show_date',
+		'show_modified',
+		'show_custom_fields',
+		'show_button',
+	);
+
 	public function get_name() {
 		return 'dynamic-post-display';
 	}
@@ -54,7 +70,7 @@ final class DynamicPostDisplay extends Widget_Base {
 		$elementor = ElementorPlugin::$instance;
 		$editing   = $elementor->editor->is_edit_mode() || $elementor->preview->is_preview_mode();
 
-		return $editing || 'slider' === $this->get_settings( 'layout' )
+		return $editing || in_array( 'slider', $this->device_values( $this->get_settings(), 'layout' ), true )
 			? array( Assets::SLIDER, Assets::FRONTEND )
 			: array( Assets::FRONTEND );
 	}
@@ -68,6 +84,29 @@ final class DynamicPostDisplay extends Widget_Base {
 		return true;
 	}
 
+	/**
+	 * Elementor only registers the desktop version of responsive controls here, so settings of other
+	 * devices are missing until they are saved. Conditions read them and expect them to exist.
+	 */
+	protected function get_init_settings() {
+		return parent::get_init_settings() + $this->condition_defaults();
+	}
+
+	/** Elementor limits these to registered controls, which drops the other devices again. */
+	public function get_controls_settings() {
+		return parent::get_controls_settings() + array_intersect_key( $this->get_settings(), $this->condition_defaults() );
+	}
+
+	private function condition_defaults(): array {
+		$defaults = array();
+		foreach ( self::CONDITION_SETTINGS as $id ) {
+			foreach ( $this->device_suffixes() as $suffix ) {
+				$defaults[ $id . $suffix ] = '';
+			}
+		}
+		return $defaults;
+	}
+
 	protected function register_controls() {
 		$this->register_content_controls();
 		$this->register_style_controls();
@@ -77,23 +116,26 @@ final class DynamicPostDisplay extends Widget_Base {
 		$settings = $this->get_settings_for_display();
 		$on       = static fn( string $key ): bool => 'yes' === ( $settings[ $key ] ?? '' );
 		$text     = static fn( string $key ): string => sanitize_text_field( (string) ( $settings[ $key ] ?? '' ) );
-		$elements = array_values( array_filter( self::ELEMENTS, static fn( string $name ): bool => $on( 'show_' . $name ) ) );
+		$anywhere = fn( string $key, string $value = 'yes' ): bool => in_array( $value, $this->device_values( $settings, $key ), true );
+		$elements = array_values( array_filter( self::ELEMENTS, static fn( string $name ): bool => $anywhere( 'show_' . $name ) ) );
 		$popup    = 'link' !== $settings['click_action'];
 		$query    = $this->query_config( $settings, $elements, $popup );
 		$layout   = in_array( $settings['layout'], array( 'grid', 'masonry', 'list', 'slider' ), true ) ? $settings['layout'] : 'grid';
 
+		// Values are those for desktop. src/utils/responsive.js replaces them with the values of the current device.
 		$config = array(
 			'token'       => Utils::sign( $query ),
 			'layout'      => $layout,
 			'elements'    => $elements,
+			'visible'     => array_values( array_filter( $elements, static fn( string $name ): bool => $on( 'show_' . $name ) ) ),
 			'perPage'     => $query['perPage'],
 			'titleTag'    => in_array( $settings['title_tag'] ?? '', self::TITLE_TAGS, true ) ? $settings['title_tag'] : 'h3',
 			'emptyText'   => $text( 'empty_text' ),
 			'placeholder' => array(
-				'enabled' => $on( 'show_image' ) && $on( 'show_placeholder' ),
+				'enabled' => $on( 'show_placeholder' ),
 				'url'     => $this->placeholder_url( (array) ( $settings['placeholder_image'] ?? array() ), $query['imageSize'] ),
 			),
-			'divider'     => 'list' === $layout && $on( 'list_divider' ),
+			'divider'     => $on( 'list_divider' ),
 			'skeleton'    => array(
 				'enabled' => $on( 'skeleton' ),
 				'count'   => min( 24, absint( $settings['skeleton_count'] ?? 0 ) ),
@@ -106,17 +148,19 @@ final class DynamicPostDisplay extends Widget_Base {
 				'loading'  => $text( 'loading_label' ),
 			) : null,
 			'action'      => $popup ? 'popup' : 'link',
-			'button'      => $on( 'show_button' ) ? $text( 'button_text' ) : '',
-			'clickable'   => ! $on( 'show_button' ) && $on( 'card_clickable' ),
-			'slider'      => 'slider' === $layout ? array(
-				'autoplay'     => $on( 'autoplay' ) ? max( 1000, absint( $settings['autoplay_speed'] ) ) : 0,
-				'pauseOnHover' => $on( 'pause_on_hover' ),
-				'speed'        => absint( $settings['transition_speed'] ),
-				'loop'         => $on( 'loop' ),
-				'arrows'       => $on( 'arrows' ),
-				'dots'         => $on( 'dots' ),
-				'draggable'    => $on( 'draggable' ),
-				'center'       => $on( 'center_mode' ),
+			'button'      => $text( 'button_text' ),
+			'showButton'  => $on( 'show_button' ),
+			'clickable'   => $on( 'card_clickable' ),
+			'slider'      => $anywhere( 'layout', 'slider' ) ? array(
+				'autoplay'      => $on( 'autoplay' ),
+				'autoplaySpeed' => absint( $settings['autoplay_speed'] ?? 0 ),
+				'pauseOnHover'  => $on( 'pause_on_hover' ),
+				'speed'         => absint( $settings['transition_speed'] ?? 0 ),
+				'loop'          => $on( 'loop' ),
+				'arrows'        => $on( 'arrows' ),
+				'dots'          => $on( 'dots' ),
+				'draggable'     => $on( 'draggable' ),
+				'center'        => $on( 'center_mode' ),
 			) : null,
 			'popup'       => $popup ? array(
 				'title'        => $on( 'popup_title' ),
@@ -126,7 +170,6 @@ final class DynamicPostDisplay extends Widget_Base {
 				'overlayClose' => $on( 'popup_overlay_close' ),
 				'entrance'     => sanitize_key( $settings['popup_entrance'] ),
 				'exit'         => sanitize_key( $settings['popup_exit'] ),
-				'mobileFull'   => $on( 'popup_mobile_full' ),
 			) : null,
 		);
 
@@ -137,13 +180,18 @@ final class DynamicPostDisplay extends Widget_Base {
 		);
 	}
 
+	/** Values of a responsive setting on every device. An empty value is the same as on the larger device. */
+	private function device_values( array $settings, string $id ): array {
+		return array_map( static fn( string $suffix ): mixed => $settings[ $id . $suffix ] ?? '', $this->device_suffixes() );
+	}
+
 	/** Prefers the configured image size; images inserted by URL have no attachment. */
 	private function placeholder_url( array $media, string $size ): string {
 		$url = empty( $media['id'] ) ? '' : wp_get_attachment_image_url( (int) $media['id'], $size );
 		return esc_url_raw( $url ? $url : (string) ( $media['url'] ?? '' ) );
 	}
 
-	private function query_config(array $settings, array $elements, bool $popup ): array {
+	private function query_config( array $settings, array $elements, bool $popup ): array {
 		return Sanitizer::config(
 			array(
 				'postType'      => $settings['post_type'] ?? 'post',
@@ -155,6 +203,7 @@ final class DynamicPostDisplay extends Widget_Base {
 				'authors'       => $settings['authors'] ?? array(),
 				'search'        => $settings['search'] ?? '',
 				'perPage'       => $settings['per_page'] ?? 6,
+				'perPageSizes'  => $this->device_values( $settings, 'per_page' ),
 				'limit'         => $settings['limit'] ?? 0,
 				'offset'        => $settings['offset'] ?? 0,
 				'orderby'       => $settings['orderby'] ?? 'date',

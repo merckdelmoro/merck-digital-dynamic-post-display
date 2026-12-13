@@ -71,8 +71,7 @@ const PostPopup = ({ popup, options, scope }) => {
 				<div
 					className={classNames(
 						'dpd-popup',
-						closing ? `is-closing exit-${options.exit}` : `enter-${options.entrance}`,
-						options.mobileFull && 'is-mobile-full'
+						closing ? `is-closing exit-${options.exit}` : `enter-${options.entrance}`
 					)}
 					onKeyDown={handleKeyDown}
 					onMouseDown={(event) => {

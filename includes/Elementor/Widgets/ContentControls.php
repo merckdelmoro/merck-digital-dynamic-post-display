@@ -11,6 +11,7 @@ use MerckDigital\DynamicPostDisplay\Elementor\Controls\QuerySelect;
 use MerckDigital\DynamicPostDisplay\Helpers\Sanitizer;
 use MerckDigital\DynamicPostDisplay\Helpers\Utils;
 use Elementor\Controls_Manager;
+use Elementor\Plugin as ElementorPlugin;
 use Elementor\Repeater;
 
 defined( 'ABSPATH' ) || exit;
@@ -37,6 +38,86 @@ trait ContentControls {
 				'type'    => Controls_Manager::SWITCHER,
 				'default' => $on ? 'yes' : '',
 			) + $args
+		);
+	}
+
+	/**
+	 * Adds an on/off setting per device. A switcher cannot do this: its "off" is an empty value,
+	 * which Elementor reads as "same as the larger device".
+	 *
+	 * React reads the result from a CSS variable named after the setting.
+	 */
+	private function add_responsive_switch( string $id, string $label, bool $on = true, array $args = array() ): void {
+		$this->add_responsive_control(
+			$id,
+			$args + array(
+				'label'       => $label,
+				'type'        => Controls_Manager::CHOOSE,
+				'options'     => array(
+					'yes' => array(
+						'title' => __( 'On', 'merck-digital-dynamic-post-display' ),
+						'icon'  => 'eicon-check',
+					),
+					'no'  => array(
+						'title' => __( 'Off', 'merck-digital-dynamic-post-display' ),
+						'icon'  => 'eicon-ban',
+					),
+				),
+				'default'     => $on ? 'yes' : 'no',
+				// Smaller devices can be cleared to inherit again; desktop always has a value.
+				'device_args' => array( 'desktop' => array( 'toggle' => false ) ),
+				'selectors'   => $this->css_setting( $id ),
+				'render_type' => 'template',
+			)
+		);
+	}
+
+	/** Selectors that expose a setting to React as a CSS variable, for example --dpd-per-page. */
+	private function css_setting( string $id ): array {
+		return array( '{{WRAPPER}} .dpd' => '--dpd-' . str_replace( '_', '-', $id ) . ': {{VALUE}};' );
+	}
+
+	/** Setting suffix of every active device. Desktop has none. */
+	private function device_suffixes(): array {
+		return array_map(
+			static fn( string $device ): string => 'desktop' === $device ? '' : '_' . $device,
+			array_values( ElementorPlugin::$instance->breakpoints->get_active_devices_list() )
+		);
+	}
+
+	/**
+	 * Conditions that pass when at least one device uses one of the values.
+	 * A setting must stay available on desktop when only a smaller device needs it.
+	 */
+	private function any_device( string $id, array $values = array( 'yes' ) ): array {
+		return array(
+			'relation' => 'or',
+			'terms'    => array_map(
+				static fn( string $suffix ): array => array(
+					'name'     => $id . $suffix,
+					'operator' => 'in',
+					'value'    => $values,
+				),
+				$this->device_suffixes()
+			),
+		);
+	}
+
+	/** Conditions that pass when the setting is off on at least one device. */
+	private function any_device_off( string $id ): array {
+		$conditions            = $this->any_device( $id, array( 'no' ) );
+		$conditions['terms'][] = array(
+			'name'     => $id,
+			'operator' => 'in',
+			'value'    => array( '' ),
+		);
+		return $conditions;
+	}
+
+	private function all_of( array ...$conditions ): array {
+		return array(
+			'relation' => 'and',
+			'terms'    => $conditions,
 		);
 	}
 
@@ -105,14 +186,16 @@ trait ContentControls {
 	private function query_section(): void {
 		$this->start_content( 'section_query', __( 'Query Settings', 'merck-digital-dynamic-post-display' ) );
 
-		$this->add_control(
+		$this->add_responsive_control(
 			'per_page',
 			array(
-				'label'   => __( 'Posts Per Page', 'merck-digital-dynamic-post-display' ),
-				'type'    => Controls_Manager::NUMBER,
-				'min'     => 1,
-				'max'     => Sanitizer::MAX_PER_PAGE,
-				'default' => 6,
+				'label'       => __( 'Posts Per Page', 'merck-digital-dynamic-post-display' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 1,
+				'max'         => Sanitizer::MAX_PER_PAGE,
+				'default'     => 6,
+				'selectors'   => $this->css_setting( 'per_page' ),
+				'render_type' => 'template',
 			)
 		);
 		$this->add_control(
@@ -184,18 +267,21 @@ trait ContentControls {
 	}
 
 	private function layout_section(): void {
-		$grid   = array( 'layout' => array( 'grid', 'masonry' ) );
-		$list   = array( 'layout' => 'list' );
-		$slider = array( 'layout' => 'slider' );
+		$grid     = $this->any_device( 'layout', array( 'grid', 'masonry' ) );
+		$list     = $this->any_device( 'layout', array( 'list' ) );
+		$slider   = $this->any_device( 'layout', array( 'slider' ) );
+		$not_list = $this->any_device( 'layout', array( 'grid', 'masonry', 'slider' ) );
+		$aligned  = $this->any_device( 'layout', array( 'grid', 'list', 'slider' ) );
+		$autoplay = $this->all_of( $slider, $this->any_device( 'autoplay' ) );
 
 		$this->start_content( 'section_layout', __( 'Layout Settings', 'merck-digital-dynamic-post-display' ) );
 
-		$this->add_control(
+		$this->add_responsive_control(
 			'layout',
 			array(
-				'label'   => __( 'Layout', 'merck-digital-dynamic-post-display' ),
-				'type'    => Controls_Manager::CHOOSE,
-				'options' => array(
+				'label'       => __( 'Layout', 'merck-digital-dynamic-post-display' ),
+				'type'        => Controls_Manager::CHOOSE,
+				'options'     => array(
 					'grid'    => array(
 						'title' => __( 'Grid', 'merck-digital-dynamic-post-display' ),
 						'icon'  => 'eicon-posts-grid',
@@ -213,8 +299,10 @@ trait ContentControls {
 						'icon'  => 'eicon-slider-push',
 					),
 				),
-				'default' => 'grid',
-				'toggle'  => false,
+				'default'     => 'grid',
+				'device_args' => array( 'desktop' => array( 'toggle' => false ) ),
+				'selectors'   => $this->css_setting( 'layout' ),
+				'render_type' => 'template',
 			)
 		);
 
@@ -229,7 +317,7 @@ trait ContentControls {
 				'tablet_default' => 2,
 				'mobile_default' => 1,
 				'selectors'      => array( '{{WRAPPER}} .dpd' => '--dpd-cols: {{VALUE}};' ),
-				'condition'      => $grid,
+				'conditions'     => $grid,
 			)
 		);
 		$this->add_responsive_control(
@@ -244,19 +332,19 @@ trait ContentControls {
 				'tablet_default' => 2,
 				'mobile_default' => 1,
 				'selectors'      => array( '{{WRAPPER}} .dpd' => '--dpd-slides: {{VALUE}};' ),
-				'condition'      => $slider,
+				'conditions'     => $slider,
 			)
 		);
 		$this->add_responsive_control(
 			'slides_to_scroll',
 			array(
-				'label'     => __( 'Slides to Scroll', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::NUMBER,
-				'min'       => 1,
-				'max'       => 8,
-				'default'   => 1,
-				'selectors' => array( '{{WRAPPER}} .dpd' => '--dpd-scroll: {{VALUE}};' ),
-				'condition' => $slider,
+				'label'      => __( 'Slides to Scroll', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::NUMBER,
+				'min'        => 1,
+				'max'        => 8,
+				'default'    => 1,
+				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-scroll: {{VALUE}};' ),
+				'conditions' => $slider,
 			)
 		);
 
@@ -277,10 +365,10 @@ trait ContentControls {
 					'vertical'   => '--dpd-list-dir: column; --dpd-list-media: 100%; --dpd-list-order: 0;',
 				),
 				'selectors'            => array( '{{WRAPPER}} .dpd' => '{{VALUE}}' ),
-				'condition'            => $list,
+				'conditions'           => $list,
 			)
 		);
-		$this->add_control(
+		$this->add_responsive_control(
 			'list_image_position',
 			array(
 				'label'                => __( 'Image Position', 'merck-digital-dynamic-post-display' ),
@@ -296,13 +384,13 @@ trait ContentControls {
 					),
 				),
 				'default'              => 'left',
-				'toggle'               => false,
+				'device_args'          => array( 'desktop' => array( 'toggle' => false ) ),
 				'selectors_dictionary' => array(
 					'left'  => '0',
 					'right' => '2',
 				),
 				'selectors'            => array( '{{WRAPPER}} .dpd' => '--dpd-list-side: {{VALUE}};' ),
-				'condition'            => $list,
+				'conditions'           => $list,
 			)
 		);
 		$this->add_responsive_control(
@@ -326,10 +414,10 @@ trait ContentControls {
 					'size' => 35,
 				),
 				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-list-image: {{SIZE}}{{UNIT}};' ),
-				'condition'  => $list,
+				'conditions' => $list,
 			)
 		);
-		$this->add_control(
+		$this->add_responsive_control(
 			'grid_image_placement',
 			array(
 				'label'                => __( 'Image Placement', 'merck-digital-dynamic-post-display' ),
@@ -344,86 +432,92 @@ trait ContentControls {
 					'bottom' => '2',
 				),
 				'selectors'            => array( '{{WRAPPER}} .dpd' => '--dpd-media-order: {{VALUE}};' ),
-				'condition'            => array( 'layout!' => 'list' ),
+				'conditions'           => $not_list,
 			)
 		);
 
-		$this->gap_control( 'column_gap', __( 'Horizontal Gap', 'merck-digital-dynamic-post-display' ), '--dpd-gap-x', array( 'layout!' => 'list' ) );
-		$this->gap_control( 'row_gap', __( 'Vertical Gap', 'merck-digital-dynamic-post-display' ), '--dpd-gap-y', array( 'layout!' => 'slider' ) );
+		$this->gap_control( 'column_gap', __( 'Horizontal Gap', 'merck-digital-dynamic-post-display' ), '--dpd-gap-x', $not_list );
+		$this->gap_control( 'row_gap', __( 'Vertical Gap', 'merck-digital-dynamic-post-display' ), '--dpd-gap-y', $this->any_device( 'layout', array( 'grid', 'masonry', 'list' ) ) );
 
 		$this->add_responsive_control(
 			'card_align',
 			array(
-				'label'     => __( 'Card Alignment', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::SELECT,
-				'options'   => array(
+				'label'      => __( 'Card Alignment', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::SELECT,
+				'options'    => array(
 					'start'  => __( 'Top', 'merck-digital-dynamic-post-display' ),
 					'center' => __( 'Middle', 'merck-digital-dynamic-post-display' ),
 					'end'    => __( 'Bottom', 'merck-digital-dynamic-post-display' ),
 				),
-				'default'   => 'start',
-				'selectors' => array( '{{WRAPPER}} .dpd' => '--dpd-align: {{VALUE}};' ),
-				'condition' => array(
-					'equal_height!' => 'yes',
-					'layout!'       => 'masonry',
-				),
+				'default'    => 'start',
+				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-align: {{VALUE}};' ),
+				'conditions' => $this->all_of( $aligned, $this->any_device_off( 'equal_height' ) ),
 			)
 		);
-		$this->add_switch(
+		$this->add_responsive_switch(
 			'equal_height',
 			__( 'Equal Height', 'merck-digital-dynamic-post-display' ),
 			true,
 			array(
-				'selectors_dictionary' => array( 'yes' => 'stretch' ),
-				'selectors'            => array( '{{WRAPPER}} .dpd' => '--dpd-align: {{VALUE}}; --dpd-auto-rows: 1fr;' ),
-				'condition'            => array( 'layout!' => 'masonry' ),
+				// "initial" unsets a variable, so Card Alignment applies again.
+				'selectors_dictionary' => array(
+					'yes' => '--dpd-equal: stretch; --dpd-auto-rows: 1fr;',
+					'no'  => '--dpd-equal: initial; --dpd-auto-rows: initial;',
+				),
+				'selectors'            => array( '{{WRAPPER}} .dpd' => '{{VALUE}}' ),
+				'render_type'          => 'ui',
+				'conditions'           => $aligned,
 			)
 		);
-		$this->add_switch( 'list_divider', __( 'Divider', 'merck-digital-dynamic-post-display' ), false, array( 'condition' => $list ) );
+		$this->add_responsive_switch( 'list_divider', __( 'Divider', 'merck-digital-dynamic-post-display' ), false, array( 'conditions' => $list ) );
 
-		$this->add_switch(
+		$this->add_responsive_switch(
 			'autoplay',
 			__( 'Autoplay', 'merck-digital-dynamic-post-display' ),
 			false,
 			array(
-				'separator' => 'before',
-				'condition' => $slider,
+				'separator'  => 'before',
+				'conditions' => $slider,
 			)
 		);
-		$this->add_control(
+		$this->add_responsive_control(
 			'autoplay_speed',
 			array(
-				'label'     => __( 'Autoplay Speed (ms)', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::NUMBER,
-				'min'       => 1000,
-				'step'      => 100,
-				'default'   => 4000,
-				'condition' => $slider + array( 'autoplay' => 'yes' ),
+				'label'       => __( 'Autoplay Speed (ms)', 'merck-digital-dynamic-post-display' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 1000,
+				'step'        => 100,
+				'default'     => 4000,
+				'selectors'   => $this->css_setting( 'autoplay_speed' ),
+				'render_type' => 'template',
+				'conditions'  => $autoplay,
 			)
 		);
-		$this->add_switch( 'pause_on_hover', __( 'Pause on Hover', 'merck-digital-dynamic-post-display' ), true, array( 'condition' => $slider + array( 'autoplay' => 'yes' ) ) );
-		$this->add_control(
+		$this->add_responsive_switch( 'pause_on_hover', __( 'Pause on Hover', 'merck-digital-dynamic-post-display' ), true, array( 'conditions' => $autoplay ) );
+		$this->add_responsive_control(
 			'transition_speed',
 			array(
-				'label'     => __( 'Transition Speed (ms)', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::NUMBER,
-				'min'       => 0,
-				'max'       => 3000,
-				'step'      => 50,
-				'default'   => 450,
-				'condition' => $slider,
+				'label'       => __( 'Transition Speed (ms)', 'merck-digital-dynamic-post-display' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'max'         => 3000,
+				'step'        => 50,
+				'default'     => 450,
+				'selectors'   => $this->css_setting( 'transition_speed' ),
+				'render_type' => 'template',
+				'conditions'  => $slider,
 			)
 		);
-		$this->add_switch( 'loop', __( 'Infinite Loop', 'merck-digital-dynamic-post-display' ), true, array( 'condition' => $slider ) );
-		$this->add_switch( 'arrows', __( 'Navigation Arrows', 'merck-digital-dynamic-post-display' ), true, array( 'condition' => $slider ) );
-		$this->add_switch( 'dots', __( 'Pagination Dots', 'merck-digital-dynamic-post-display' ), true, array( 'condition' => $slider ) );
-		$this->add_switch( 'draggable', __( 'Drag and Swipe', 'merck-digital-dynamic-post-display' ), true, array( 'condition' => $slider ) );
-		$this->add_switch( 'center_mode', __( 'Center Mode', 'merck-digital-dynamic-post-display' ), false, array( 'condition' => $slider ) );
+		$this->add_responsive_switch( 'loop', __( 'Infinite Loop', 'merck-digital-dynamic-post-display' ), true, array( 'conditions' => $slider ) );
+		$this->add_responsive_switch( 'arrows', __( 'Navigation Arrows', 'merck-digital-dynamic-post-display' ), true, array( 'conditions' => $slider ) );
+		$this->add_responsive_switch( 'dots', __( 'Pagination Dots', 'merck-digital-dynamic-post-display' ), true, array( 'conditions' => $slider ) );
+		$this->add_responsive_switch( 'draggable', __( 'Drag and Swipe', 'merck-digital-dynamic-post-display' ), true, array( 'conditions' => $slider ) );
+		$this->add_responsive_switch( 'center_mode', __( 'Center Mode', 'merck-digital-dynamic-post-display' ), false, array( 'conditions' => $slider ) );
 
 		$this->end_controls_section();
 	}
 
-	private function gap_control( string $id, string $label, string $variable, array $condition ): void {
+	private function gap_control( string $id, string $label, string $variable, array $conditions ): void {
 		$this->add_responsive_control(
 			$id,
 			array(
@@ -436,33 +530,33 @@ trait ContentControls {
 					'size' => 28,
 				),
 				'selectors'  => array( '{{WRAPPER}} .dpd' => $variable . ': {{SIZE}}{{UNIT}};' ),
-				'condition'  => $condition,
+				'conditions' => $conditions,
 			)
 		);
 	}
 
 	private function elements_section(): void {
-		$image = array( 'show_image' => 'yes' );
+		$image = $this->any_device( 'show_image' );
 
 		$this->start_content( 'section_elements', __( 'Display Elements', 'merck-digital-dynamic-post-display' ) );
 
-		$this->add_switch( 'show_image', __( 'Featured Image', 'merck-digital-dynamic-post-display' ) );
+		$this->add_responsive_switch( 'show_image', __( 'Featured Image', 'merck-digital-dynamic-post-display' ) );
 		$this->add_control(
 			'image_size',
 			array(
-				'label'     => __( 'Image Size', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::SELECT,
-				'options'   => $this->image_sizes(),
-				'default'   => 'medium_large',
-				'condition' => $image,
+				'label'      => __( 'Image Size', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::SELECT,
+				'options'    => $this->image_sizes(),
+				'default'    => 'medium_large',
+				'conditions' => $image,
 			)
 		);
 		$this->add_responsive_control(
 			'image_ratio',
 			array(
-				'label'     => __( 'Aspect Ratio', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::SELECT,
-				'options'   => array(
+				'label'      => __( 'Aspect Ratio', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::SELECT,
+				'options'    => array(
 					'3 / 2'  => '3:2',
 					'4 / 3'  => '4:3',
 					'16 / 9' => '16:9',
@@ -472,24 +566,24 @@ trait ContentControls {
 					'21 / 9' => '21:9',
 					'auto'   => __( 'Original', 'merck-digital-dynamic-post-display' ),
 				),
-				'default'   => '3 / 2',
-				'selectors' => array( '{{WRAPPER}} .dpd' => '--dpd-ratio: {{VALUE}};' ),
-				'condition' => $image,
+				'default'    => '3 / 2',
+				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-ratio: {{VALUE}};' ),
+				'conditions' => $image,
 			)
 		);
-		$this->add_control(
+		$this->add_responsive_control(
 			'image_fit',
 			array(
-				'label'     => __( 'Object Fit', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::SELECT,
-				'options'   => array(
+				'label'      => __( 'Object Fit', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::SELECT,
+				'options'    => array(
 					'cover'   => __( 'Cover', 'merck-digital-dynamic-post-display' ),
 					'contain' => __( 'Contain', 'merck-digital-dynamic-post-display' ),
 					'fill'    => __( 'Fill', 'merck-digital-dynamic-post-display' ),
 				),
-				'default'   => 'cover',
-				'selectors' => array( '{{WRAPPER}} .dpd' => '--dpd-fit: {{VALUE}};' ),
-				'condition' => $image,
+				'default'    => 'cover',
+				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-fit: {{VALUE}};' ),
+				'conditions' => $image,
 			)
 		);
 
@@ -499,7 +593,7 @@ trait ContentControls {
 			true,
 			array(
 				'description' => __( 'Shown when a post has no featured image.', 'merck-digital-dynamic-post-display' ),
-				'condition'   => $image,
+				'conditions'  => $image,
 			)
 		);
 		$this->add_control(
@@ -509,29 +603,30 @@ trait ContentControls {
 				'type'        => Controls_Manager::MEDIA,
 				'media_types' => array( 'image', 'svg' ),
 				'description' => __( 'Leave empty to use the default icon.', 'merck-digital-dynamic-post-display' ),
-				'condition'   => $image + array( 'show_placeholder' => 'yes' ),
+				'conditions'  => $image,
+				'condition'   => array( 'show_placeholder' => 'yes' ),
 			)
 		);
 
-		$this->add_switch( 'show_title',__( 'Title', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
+		$this->add_responsive_switch( 'show_title', __( 'Title', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
 		$this->add_control(
 			'title_tag',
 			array(
-				'label'     => __( 'Title HTML Tag', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::SELECT,
-				'options'   => array_combine( self::TITLE_TAGS, array_map( 'strtoupper', self::TITLE_TAGS ) ),
-				'default'   => 'h3',
-				'condition' => array( 'show_title' => 'yes' ),
+				'label'      => __( 'Title HTML Tag', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::SELECT,
+				'options'    => array_combine( self::TITLE_TAGS, array_map( 'strtoupper', self::TITLE_TAGS ) ),
+				'default'    => 'h3',
+				'conditions' => $this->any_device( 'show_title' ),
 			)
 		);
 
-		$this->add_switch( 'show_excerpt', __( 'Excerpt', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
+		$this->add_responsive_switch( 'show_excerpt', __( 'Excerpt', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
 		$this->length_control( 'excerpt_length', __( 'Excerpt Length (words)', 'merck-digital-dynamic-post-display' ), 20, 'show_excerpt' );
-		$this->add_switch( 'show_content', __( 'Content', 'merck-digital-dynamic-post-display' ), false );
+		$this->add_responsive_switch( 'show_content', __( 'Content', 'merck-digital-dynamic-post-display' ), false );
 		$this->length_control( 'content_length', __( 'Content Length (words)', 'merck-digital-dynamic-post-display' ), 60, 'show_content' );
 
-		$this->add_switch( 'show_date', __( 'Publication Date', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
-		$this->add_switch( 'show_modified', __( 'Modified Date', 'merck-digital-dynamic-post-display' ), false );
+		$this->add_responsive_switch( 'show_date', __( 'Publication Date', 'merck-digital-dynamic-post-display' ), true, array( 'separator' => 'before' ) );
+		$this->add_responsive_switch( 'show_modified', __( 'Modified Date', 'merck-digital-dynamic-post-display' ), false );
 		$this->add_control(
 			'date_format',
 			array(
@@ -541,24 +636,15 @@ trait ContentControls {
 				'description' => __( 'PHP date format. Leave empty to use the site setting.', 'merck-digital-dynamic-post-display' ),
 				'conditions'  => array(
 					'relation' => 'or',
-					'terms'    => array(
-						array(
-							'name'  => 'show_date',
-							'value' => 'yes',
-						),
-						array(
-							'name'  => 'show_modified',
-							'value' => 'yes',
-						),
-					),
+					'terms'    => array( $this->any_device( 'show_date' ), $this->any_device( 'show_modified' ) ),
 				),
 			)
 		);
-		$this->add_switch( 'show_author', __( 'Author', 'merck-digital-dynamic-post-display' ), false );
-		$this->add_switch( 'show_categories', __( 'Categories', 'merck-digital-dynamic-post-display' ) );
-		$this->add_switch( 'show_tags', __( 'Tags', 'merck-digital-dynamic-post-display' ), false );
+		$this->add_responsive_switch( 'show_author', __( 'Author', 'merck-digital-dynamic-post-display' ), false );
+		$this->add_responsive_switch( 'show_categories', __( 'Categories', 'merck-digital-dynamic-post-display' ) );
+		$this->add_responsive_switch( 'show_tags', __( 'Tags', 'merck-digital-dynamic-post-display' ), false );
 
-		$this->add_switch( 'show_custom_fields', __( 'Custom Fields', 'merck-digital-dynamic-post-display' ), false, array( 'separator' => 'before' ) );
+		$this->add_responsive_switch( 'show_custom_fields', __( 'Custom Fields', 'merck-digital-dynamic-post-display' ), false, array( 'separator' => 'before' ) );
 		$repeater = new Repeater();
 		$repeater->add_control(
 			'key',
@@ -583,7 +669,7 @@ trait ContentControls {
 				'type'        => Controls_Manager::REPEATER,
 				'fields'      => $repeater->get_controls(),
 				'title_field' => '{{{ label || key }}}',
-				'condition'   => array( 'show_custom_fields' => 'yes' ),
+				'conditions'  => $this->any_device( 'show_custom_fields' ),
 			)
 		);
 
@@ -619,11 +705,11 @@ trait ContentControls {
 		$this->add_control(
 			$id,
 			array(
-				'label'     => $label,
-				'type'      => Controls_Manager::NUMBER,
-				'min'       => 1,
-				'default'   => $words,
-				'condition' => array( $switch => 'yes' ),
+				'label'      => $label,
+				'type'       => Controls_Manager::NUMBER,
+				'min'        => 1,
+				'default'    => $words,
+				'conditions' => $this->any_device( $switch ),
 			)
 		);
 	}
@@ -715,7 +801,7 @@ trait ContentControls {
 	}
 
 	private function interaction_section(): void {
-		$button = array( 'show_button' => 'yes' );
+		$button = $this->any_device( 'show_button' );
 
 		$this->start_content( 'section_interaction', __( 'Content Interaction', 'merck-digital-dynamic-post-display' ) );
 
@@ -731,20 +817,20 @@ trait ContentControls {
 				'default' => 'popup',
 			)
 		);
-		$this->add_switch( 'show_button', __( 'View Content Button', 'merck-digital-dynamic-post-display' ) );
-		$this->add_switch(
+		$this->add_responsive_switch( 'show_button', __( 'View Content Button', 'merck-digital-dynamic-post-display' ) );
+		$this->add_responsive_switch(
 			'card_clickable',
 			__( 'Make Entire Item Clickable', 'merck-digital-dynamic-post-display' ),
 			true,
-			array( 'condition' => array( 'show_button!' => 'yes' ) )
+			array( 'conditions' => $this->any_device_off( 'show_button' ) )
 		);
 		$this->add_control(
 			'button_text',
 			array(
-				'label'     => __( 'Button Text', 'merck-digital-dynamic-post-display' ),
-				'type'      => Controls_Manager::TEXT,
-				'default'   => __( 'Read More', 'merck-digital-dynamic-post-display' ),
-				'condition' => $button,
+				'label'      => __( 'Button Text', 'merck-digital-dynamic-post-display' ),
+				'type'       => Controls_Manager::TEXT,
+				'default'    => __( 'Read More', 'merck-digital-dynamic-post-display' ),
+				'conditions' => $button,
 			)
 		);
 		$this->add_responsive_control(
@@ -763,10 +849,10 @@ trait ContentControls {
 					'end'   => 'flex-end',
 				),
 				'selectors'            => array( '{{WRAPPER}} .dpd-card__button' => 'align-self: {{VALUE}};' ),
-				'condition'            => $button,
+				'conditions'           => $button,
 			)
 		);
-		$this->add_control(
+		$this->add_responsive_control(
 			'button_position',
 			array(
 				'label'                => __( 'Button Position', 'merck-digital-dynamic-post-display' ),
@@ -781,7 +867,7 @@ trait ContentControls {
 					'inline' => '0',
 				),
 				'selectors'            => array( '{{WRAPPER}} .dpd-card__button' => 'margin-top: {{VALUE}};' ),
-				'condition'            => $button,
+				'conditions'           => $button,
 			)
 		);
 
@@ -802,10 +888,10 @@ trait ContentControls {
 		$this->add_switch( 'popup_close', __( 'Show Close Button', 'merck-digital-dynamic-post-display' ) );
 		$this->add_switch( 'popup_overlay_close', __( 'Close on Overlay Click', 'merck-digital-dynamic-post-display' ) );
 
-		$this->popup_size( 'popup_width', __( 'Width', 'merck-digital-dynamic-post-display' ), 'width', array( '%', 'vw', 'px' ), array( 'unit' => 'vw', 'size' => 92 ) );
-		$this->popup_size( 'popup_max_width', __( 'Maximum Width', 'merck-digital-dynamic-post-display' ), 'max-width', array( 'px', 'vw' ), array( 'unit' => 'px', 'size' => 960 ) );
-		$this->popup_size( 'popup_height', __( 'Height', 'merck-digital-dynamic-post-display' ), 'height', array( 'vh', 'px' ), array( 'unit' => 'vh', 'size' => '' ) );
-		$this->popup_size( 'popup_max_height', __( 'Maximum Height', 'merck-digital-dynamic-post-display' ), 'max-height', array( 'vh', 'px' ), array( 'unit' => 'vh', 'size' => 88 ) );
+		$this->popup_size( 'popup_width', __( 'Width', 'merck-digital-dynamic-post-display' ), '--dpd-popup-width', array( '%', 'vw', 'px' ), array( 'unit' => 'vw', 'size' => 92 ) );
+		$this->popup_size( 'popup_max_width', __( 'Maximum Width', 'merck-digital-dynamic-post-display' ), '--dpd-popup-max-width', array( 'px', 'vw' ), array( 'unit' => 'px', 'size' => 960 ) );
+		$this->popup_size( 'popup_height', __( 'Height', 'merck-digital-dynamic-post-display' ), '--dpd-popup-height', array( 'vh', 'px' ), array( 'unit' => 'vh', 'size' => '' ) );
+		$this->popup_size( 'popup_max_height', __( 'Maximum Height', 'merck-digital-dynamic-post-display' ), '--dpd-popup-max-height', array( 'vh', 'px' ), array( 'unit' => 'vh', 'size' => 88 ) );
 
 		$positions = array(
 			'popup_horizontal' => array( __( 'Horizontal Position', 'merck-digital-dynamic-post-display' ), 'justify-content', __( 'Left', 'merck-digital-dynamic-post-display' ), __( 'Right', 'merck-digital-dynamic-post-display' ) ),
@@ -854,9 +940,39 @@ trait ContentControls {
 				'default' => 'fade',
 			)
 		);
-		$this->add_switch( 'popup_mobile_full', __( 'Full Screen on Mobile', 'merck-digital-dynamic-post-display' ), false );
+		$full = array(
+			'width'      => '100%',
+			'max-width'  => 'none',
+			'height'     => '100dvh',
+			'max-height' => 'none',
+			'radius'     => '0',
+			'space'      => '0',
+		);
+		$this->add_responsive_switch(
+			'popup_full_screen',
+			__( 'Full Screen', 'merck-digital-dynamic-post-display' ),
+			false,
+			array(
+				'selectors_dictionary' => array(
+					'yes' => $this->popup_full_variables( $full ),
+					// "initial" unsets a variable, so the size settings apply again.
+					'no'  => $this->popup_full_variables( array_fill_keys( array_keys( $full ), 'initial' ) ),
+				),
+				'selectors'            => array( '{{WRAPPER}} .dpd-popup' => '{{VALUE}}' ),
+				'render_type'          => 'ui',
+			)
+		);
 
 		$this->end_controls_section();
+	}
+
+	/** Variables that take precedence over the popup's own size, radius and outer spacing. */
+	private function popup_full_variables( array $values ): string {
+		$css = '';
+		foreach ( $values as $name => $value ) {
+			$css .= '--dpd-popup-full-' . $name . ': ' . $value . ';';
+		}
+		return $css;
 	}
 
 	private function popup_size( string $id, string $label, string $property, array $units, array $default ): void {
@@ -873,7 +989,7 @@ trait ContentControls {
 					),
 				),
 				'default'    => $default,
-				'selectors'  => array( '{{WRAPPER}} .dpd-popup__dialog' => $property . ': {{SIZE}}{{UNIT}};' ),
+				'selectors'  => array( '{{WRAPPER}} .dpd-popup' => $property . ': {{SIZE}}{{UNIT}};' ),
 			)
 		);
 	}

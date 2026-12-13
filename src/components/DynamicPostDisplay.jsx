@@ -1,6 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { usePopup } from '../hooks/usePopup';
 import { usePosts } from '../hooks/usePosts';
+import { useResponsiveConfig } from '../hooks/useResponsiveConfig';
 import { t } from '../utils/helpers';
 import Pagination from './Pagination';
 import PostCard from './PostCard';
@@ -26,8 +27,9 @@ const ErrorMessage = ({ message, onRetry }) => (
 	</div>
 );
 
-const DynamicPostDisplay = ({ config, scope }) => {
-	const { status, posts, page, pages, error, load, retry } = usePosts(config.token);
+const DynamicPostDisplay = ({ node, config: settings, scope }) => {
+	const config = useResponsiveConfig(settings, node);
+	const { status, posts, page, pages, error, load, retry } = usePosts(config.token, config.perPage);
 	const popup = usePopup(config.token);
 	const root = useRef(null);
 

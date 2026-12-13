@@ -14,7 +14,7 @@ $popup-exit: 220ms; // Matches EXIT_DURATION in PostPopup.jsx.
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 20px;
+	padding: var(--dpd-popup-full-space, 20px);
 	box-sizing: border-box;
 	backdrop-filter: blur(var(--dpd-blur, 4px));
 
@@ -37,13 +37,14 @@ $popup-exit: 220ms; // Matches EXIT_DURATION in PostPopup.jsx.
 	&__dialog {
 		display: flex;
 		flex-direction: column;
-		width: 92vw;
-		max-width: 960px;
-		max-height: 88vh;
+		width: var(--dpd-popup-full-width, var(--dpd-popup-width, 92vw));
+		max-width: var(--dpd-popup-full-max-width, var(--dpd-popup-max-width, 960px));
+		height: var(--dpd-popup-full-height, var(--dpd-popup-height, auto));
+		max-height: var(--dpd-popup-full-max-height, var(--dpd-popup-max-height, 88vh));
 		min-height: 160px;
 		overflow: hidden;
 		background-color: #fff;
-		border-radius: 18px;
+		border-radius: var(--dpd-popup-full-radius, var(--dpd-popup-radius, 18px));
 		box-shadow: 0 32px 80px -20px rgb(12 14 18 / 45%);
 		color: #2b303a;
 		outline: none;
@@ -188,7 +189,7 @@ $popup-exit: 220ms; // Matches EXIT_DURATION in PostPopup.jsx.
 
 @media (max-width: 767px) {
 	.dpd-popup {
-		padding: 12px;
+		padding: var(--dpd-popup-full-space, 12px);
 
 		&__header {
 			padding: 14px 18px;
@@ -196,18 +197,6 @@ $popup-exit: 220ms; // Matches EXIT_DURATION in PostPopup.jsx.
 
 		&__scroll {
 			padding: 20px 18px;
-		}
-
-		&.is-mobile-full {
-			padding: 0;
-
-			.dpd-popup__dialog {
-				width: 100% !important;
-				max-width: none !important;
-				height: 100dvh !important;
-				max-height: none !important;
-				border-radius: 0 !important;
-			}
 		}
 	}
 }

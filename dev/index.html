@@ -21,6 +21,11 @@
 					--dpd-cols: 2;
 					--dpd-slides: 2;
 				}
+				#responsive .dpd {
+					--dpd-layout: list;
+					--dpd-per-page: 4;
+					--dpd-show-excerpt: yes;
+				}
 			}
 			@media (max-width: 767px) {
 				.dpd {
@@ -28,6 +33,13 @@
 					--dpd-slides: 1;
 					--dpd-list-dir: column;
 					--dpd-list-media: 100%;
+				}
+				#responsive .dpd {
+					--dpd-layout: slider;
+					--dpd-per-page: 5;
+					--dpd-show-excerpt: no;
+					--dpd-show-button: no;
+					--dpd-arrows: no;
 				}
 			}
 		</style>

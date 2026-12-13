@@ -29,8 +29,8 @@ const reducer = (state, action) => {
 	}
 };
 
-/** Loads posts for one widget. Each call site has its own state and its own request. */
-export const usePosts = (token) => {
+/** Loads posts for one widget, and starts over when the page size changes with the device. Each call site has its own state and its own request. */
+export const usePosts = (token, perPage) => {
 	const [state, dispatch] = useReducer(reducer, initialState);
 	const controller = useRef(null);
 
@@ -44,7 +44,7 @@ export const usePosts = (token) => {
 			dispatch({ type: 'load', page, append });
 
 			try {
-				const data = await fetchPosts(token, page, current.signal);
+				const data = await fetchPosts(token, perPage, page, current.signal);
 				if (!current.signal.aborted) {
 					dispatch({ type: 'loaded', data });
 				}
@@ -58,7 +58,7 @@ export const usePosts = (token) => {
 				}
 			}
 		},
-		[token]
+		[token, perPage]
 	);
 
 	useEffect(() => {

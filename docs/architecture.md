@@ -5,7 +5,7 @@ PHP owns data, access rules and Elementor rendering. React owns everything visib
 ## Loading posts
 
 1. The widget prints an empty element with its configuration and a signed token that holds the query.
-2. React mounts, shows the skeleton and sends the token with a page number to `dynamic_post_get_posts`.
+2. React mounts, shows the skeleton and sends the token with a page number and page size to `dynamic_post_get_posts`.
 3. PHP checks the nonce and signature, sanitizes the query again and runs `WP_Query`.
 
 **Signed query.** Visitors can read the token but not change it, so they cannot request other post types or custom fields.
@@ -29,6 +29,13 @@ The popup is attached to `<body>` inside wrappers that repeat the widget's Eleme
 ## Responsive settings
 
 Elementor writes responsive values as CSS variables such as `--dpd-cols`. Cards and skeletons share the same classes and variables. The slider reads its slide counts from them too, and masonry its column count, so no breakpoints exist in JavaScript.
+
+Settings that React needs, such as the layout, visible elements and slider options, work the same way: Elementor writes `--dpd-layout` or `--dpd-show-title`, and `useResponsiveConfig` reads them on load and on resize. The printed configuration holds the desktop values as a fallback.
+
+- **On/off settings** use `add_responsive_switch()`. An Elementor switcher cannot be turned off for one device, because its "off" is an empty value that means "inherit".
+- **Conditions** use `any_device()`. A desktop setting must stay available when only a smaller device needs it, because that device inherits it.
+- **Posts per page** is sent by the browser, but PHP only accepts sizes listed in the signed token.
+- **Elements** shown on any device are part of the query. The browser hides those that the current device does not show, so hidden elements are not secret.
 
 ## Masonry
 

@@ -25,7 +25,7 @@
 	&__track {
 		display: flex;
 		gap: var(--dpd-gap-x, 28px);
-		align-items: var(--dpd-align, start);
+		align-items: var(--dpd-equal, var(--dpd-align, start));
 		transition: transform 0ms cubic-bezier(0.25, 0.8, 0.3, 1);
 	}
 

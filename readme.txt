@@ -14,7 +14,7 @@ Display any post type in Elementor as a grid, masonry, list or slider, and open 
 
 Adds the "Dynamic Post Display" widget to Elementor:
 
-* Grid, masonry, list and slider layouts with responsive settings.
+* Grid, masonry, list and slider layouts, with separate settings for every Elementor breakpoint.
 * Any public post type, filtered by posts, terms, authors or keyword.
 * Numbered, previous/next, load more and infinite scroll pagination without page reloads.
 * Popups that load the full post on demand, including posts designed with Elementor.

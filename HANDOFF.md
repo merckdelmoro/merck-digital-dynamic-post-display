@@ -8,14 +8,14 @@ An Elementor widget that shows any public post type as a grid, masonry, list or 
 
 ## Status
 
-**Ready for WordPress testing, not yet for release.** All layouts work in the component demo. The plugin still needs a test inside WordPress and Elementor.
+**Partly tested in WordPress, not yet ready for release.** The responsive settings were tested with Elementor 4.3.5 and Elementor Pro 3.35.0. The release checklist below is still open.
 
 | Area | State |
 | --- | --- |
 | Grid, masonry, list, slider, popup, loading and error states | Render correctly in the component demo |
-| Unit tests | 8 of 8 pass; they cover `src/utils/helpers.js` only |
+| Unit tests | 12 of 12 pass; they cover `src/utils/helpers.js` and `src/utils/responsive.js` |
 | Compiled files and ZIP | Rebuilt from the current source on December 14, 2026 |
-| WordPress, Elementor editor and PHP | **Not tested during this handoff**; no PHP runtime was available |
+| WordPress, Elementor editor and PHP | Responsive settings tested on the page and in the editor with PHP 8.4. Older versions and the remaining features are **not tested** |
 | Version control | [GitHub repository](https://github.com/merckdelmoro/merck-digital-dynamic-post-display), branch `main` |
 
 ## Start here
@@ -40,6 +40,12 @@ An Elementor widget that shows any public post type as a grid, masonry, list or 
 - **Popup scope.** The popup endpoint accepts any viewable post of the widget's post type, not only posts matching the widget's filters. Excluding a post hides its card; it does not restrict access. Use `mddpd_can_view_post` for that.
 - **Search engines.** Cards are drawn by JavaScript and are not in the initial HTML.
 - **Third-party widgets.** Some Elementor add-ons that only start on page load may not work inside the popup.
+
+### Changed during this handoff
+
+- **Settings per device.** Layout, posts per page, card elements, slider options and more now take a separate value for each Elementor breakpoint. The code is in `src/utils/responsive.js`, `src/hooks/useResponsiveConfig.js` and `ContentControls.php`.
+- **Full Screen on Mobile** is now **Full Screen**, set per device. A widget that used the old option must be set again.
+- **Hidden elements are not secret.** An element shown on any device is sent to every device, and the browser hides it where it is off.
 
 ### Fixed during this handoff
 
@@ -96,7 +102,7 @@ The list layout was unstyled because the components printed `mddpd__list` and `m
 
 - **The query stays signed.** Visitors send back a signed token, so they cannot request other post types or private fields. Anything that affects the query belongs in that token and must pass through `Sanitizer::config()`.
 - **Shared results stay public.** Card data is cached for signed-out visitors. Do not add visitor-specific data to it.
-- **Responsive settings stay in CSS variables.** Cards, skeletons, masonry and the slider all read them, so JavaScript needs no breakpoints.
+- **Responsive settings stay in CSS variables.** Cards, skeletons, masonry and the slider all read them, so JavaScript needs no breakpoints. See "Responsive settings" in [docs/architecture.md](docs/architecture.md).
 
 ## Documentation
 

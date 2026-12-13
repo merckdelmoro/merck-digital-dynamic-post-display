@@ -35,7 +35,7 @@ export const mount = (node) => {
 	}
 	const root = createRoot(node);
 	roots.set(node, root);
-	root.render(<DynamicPostDisplay config={config} scope={getScope(node)} />);
+	root.render(<DynamicPostDisplay node={node} config={config} scope={getScope(node)} />);
 };
 
 export const mountAll = (container) => container.querySelectorAll('.dpd[data-dpd]').forEach(mount);

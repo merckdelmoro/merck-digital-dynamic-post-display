@@ -30,18 +30,18 @@ const Terms = ({ terms }) =>
 		</div>
 	) : null;
 
-const Meta = ({ post }) =>
-	post.date || post.modified || post.author ? (
+const Meta = ({ author, date, modified }) =>
+	date || modified || author ? (
 		<div className="dpd-card__meta">
-			{post.author && (
+			{author && (
 				<span>
-					{t('by')} {post.author}
+					{t('by')} {author}
 				</span>
 			)}
-			{post.date && <time dateTime={post.date.iso}>{post.date.label}</time>}
-			{post.modified && (
-				<time dateTime={post.modified.iso}>
-					{t('updated')} {post.modified.label}
+			{date && <time dateTime={date.iso}>{date.label}</time>}
+			{modified && (
+				<time dateTime={modified.iso}>
+					{t('updated')} {modified.label}
 				</time>
 			)}
 		</div>
@@ -93,19 +93,25 @@ const Media = ({ image, placeholder }) => {
 
 const PostCard = ({ post, config, onOpen }) => {
 	const Title = config.titleTag;
+	// Posts carry every element that any device shows; the current one may show fewer.
+	const pick = (name, value) => (config.elements.includes(name) ? value : null);
+	const title = pick('title', post.title);
+	const excerpt = pick('excerpt', post.excerpt);
+	const content = pick('content', post.content);
+	const fields = pick('custom_fields', post.fields);
 
 	return (
 		<article className={classNames('dpd-card', config.clickable && 'is-clickable')}>
-			<Media image={post.image} placeholder={config.placeholder} />
+			{config.elements.includes('image') && <Media image={post.image} placeholder={config.placeholder} />}
 			<div className="dpd-card__body">
-				<Terms terms={post.categories} />
-				{config.elements.includes('title') && post.title && <Title className="dpd-card__title">{post.title}</Title>}
-				<Meta post={post} />
-				{post.excerpt && <p className="dpd-card__excerpt">{post.excerpt}</p>}
-				{post.content && <p className="dpd-card__content">{post.content}</p>}
-				{post.fields?.length > 0 && (
+				<Terms terms={pick('categories', post.categories)} />
+				{title && <Title className="dpd-card__title">{title}</Title>}
+				<Meta author={pick('author', post.author)} date={pick('date', post.date)} modified={pick('modified', post.modified)} />
+				{excerpt && <p className="dpd-card__excerpt">{excerpt}</p>}
+				{content && <p className="dpd-card__content">{content}</p>}
+				{fields?.length > 0 && (
 					<dl className="dpd-card__fields">
-						{post.fields.map((field) => (
+						{fields.map((field) => (
 							<div key={field.key}>
 								{field.label && <dt>{field.label}</dt>}
 								<dd>{field.value}</dd>
@@ -113,7 +119,7 @@ const PostCard = ({ post, config, onOpen }) => {
 						))}
 					</dl>
 				)}
-				<Terms terms={post.tags} />
+				<Terms terms={pick('tags', post.tags)} />
 				{config.button && (
 					<Trigger
 						post={post}

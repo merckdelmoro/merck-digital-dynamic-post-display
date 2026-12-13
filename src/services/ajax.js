@@ -36,7 +36,8 @@ const request = async (action, data, signal) => {
 /** Network failures have browser-specific messages, so visitors get the generic one. */
 export const errorMessage = (error) => error.userMessage || t('error');
 
-export const fetchPosts = (token, page, signal) => request('dynamic_post_get_posts', { token, page }, signal);
+export const fetchPosts = (token, perPage, page, signal) =>
+	request('dynamic_post_get_posts', { token, page, per_page: perPage }, signal);
 
 export const fetchPostContent = (token, postId, signal) =>
 	request('dynamic_post_get_content', { token, post_id: postId }, signal);

@@ -25,7 +25,7 @@ const posts = Array.from({ length: 14 }, (_, i) => ({
 
 const answer = (data) => {
 	if (data.get('action') === 'dynamic_post_get_posts') {
-		const { perPage } = JSON.parse(data.get('token'));
+		const perPage = Number(data.get('per_page'));
 		const page = Number(data.get('page'));
 		return {
 			posts: posts.slice((page - 1) * perPage, page * perPage),

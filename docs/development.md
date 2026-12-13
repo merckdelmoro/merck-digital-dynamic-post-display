@@ -7,11 +7,11 @@
 | `npm run build` | Production build into `assets/build/`, with source maps and manifests. |
 | `npm run preview` | Builds the demo and serves the result. |
 | `npm run package` | Builds, then creates the installable ZIP in `dist/`. |
-| `npm test` | Unit tests for the helper functions. |
+| `npm test` | Unit tests for the helper functions and per-device settings. |
 
 `watch` empties `assets/build/` and does not rebuild `slider.js`. Run `npm run build` after changing `PostSlider.jsx`.
 
-The demo accepts `?delay=2000` (slow network), `?fail=1` (each request fails once) and `?broken=1` (some images fail).
+The demo accepts `?delay=2000` (slow network), `?fail=1` (each request fails once) and `?broken=1` (some images fail). Resize the window to see its last widget change layout, page size and elements per device.
 
 ## Where things are
 
@@ -26,7 +26,7 @@ React comes from WordPress at runtime. The npm copies of React only serve the de
 
 1. Add the control in `ContentControls.php` or `StyleControls.php`. Prefer CSS variables for visual and responsive settings: the skeleton then follows automatically.
 2. If it affects the query, add it to `query_config()` and `Sanitizer::config()`.
-3. If React needs it, add it to `$config` in `DynamicPostDisplay::render()`.
+3. If React needs it, add it to `$config` in `DynamicPostDisplay::render()`. For a value per device, also give the control `css_setting()` selectors and read the variable in `src/utils/responsive.js`.
 
 ## Filters
 

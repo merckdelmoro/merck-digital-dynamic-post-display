@@ -31,14 +31,14 @@ trait StyleControls {
 		$this->skeleton_style();
 	}
 
-	private function start_style( string $id, string $label, array $condition = array() ): void {
+	private function start_style( string $id, string $label, array $condition = array(), array $conditions = array() ): void {
 		$this->start_controls_section(
 			$id,
 			array(
 				'label'     => $label,
 				'tab'       => Controls_Manager::TAB_STYLE,
 				'condition' => $condition,
-			)
+			) + ( $conditions ? array( 'conditions' => $conditions ) : array() )
 		);
 	}
 
@@ -142,12 +142,12 @@ trait StyleControls {
 				'selectors' => array( '{{WRAPPER}} .dpd' => '--dpd-transition: {{VALUE}}ms;' ),
 			)
 		);
-		$this->add_color( 'divider_color', __( 'Divider Color', 'merck-digital-dynamic-post-display' ), '.dpd', '--dpd-divider', array( 'condition' => array( 'layout' => 'list', 'list_divider' => 'yes' ) ) );
+		$this->add_color( 'divider_color', __( 'Divider Color', 'merck-digital-dynamic-post-display' ), '.dpd', '--dpd-divider', array( 'conditions' => $this->all_of( $this->any_device( 'layout', array( 'list' ) ), $this->any_device( 'list_divider' ) ) ) );
 		$this->end_controls_section();
 	}
 
 	private function image_style(): void {
-		$this->start_style( 'style_image', __( 'Featured Image', 'merck-digital-dynamic-post-display' ), array( 'show_image' => 'yes' ) );
+		$this->start_style( 'style_image', __( 'Featured Image', 'merck-digital-dynamic-post-display' ), array(), $this->any_device( 'show_image' ) );
 		$this->add_responsive_control(
 			'image_width',
 			array(
@@ -156,7 +156,7 @@ trait StyleControls {
 				'size_units' => array( '%', 'px' ),
 				'range'      => array( 'px' => array( 'max' => 1000 ) ),
 				'selectors'  => array( '{{WRAPPER}} .dpd' => '--dpd-media-width: {{SIZE}}{{UNIT}};' ),
-				'condition'  => array( 'layout!' => 'list' ),
+				'conditions' => $this->any_device( 'layout', array( 'grid', 'masonry', 'slider' ) ),
 			)
 		);
 		$this->add_responsive_control(
@@ -223,23 +223,23 @@ trait StyleControls {
 			$this->add_control(
 				$name . '_heading',
 				array(
-					'label'     => $label,
-					'type'      => Controls_Manager::HEADING,
-					'separator' => 'title' === $name ? 'none' : 'before',
-					'condition' => array( 'show_' . $name => 'yes' ),
+					'label'      => $label,
+					'type'       => Controls_Manager::HEADING,
+					'separator'  => 'title' === $name ? 'none' : 'before',
+					'conditions' => $this->any_device( 'show_' . $name ),
 				)
 			);
-			$this->add_color( $name . '_color', __( 'Color', 'merck-digital-dynamic-post-display' ), '.dpd-card__' . $name, 'color', array( 'condition' => array( 'show_' . $name => 'yes' ) ) );
+			$this->add_color( $name . '_color', __( 'Color', 'merck-digital-dynamic-post-display' ), '.dpd-card__' . $name, 'color', array( 'conditions' => $this->any_device( 'show_' . $name ) ) );
 			$this->add_group_control(
 				Group_Control_Typography::get_type(),
 				array(
-					'name'      => $name . '_typography',
-					'selector'  => '{{WRAPPER}} .dpd-card__' . $name,
-					'condition' => array( 'show_' . $name => 'yes' ),
+					'name'       => $name . '_typography',
+					'selector'   => '{{WRAPPER}} .dpd-card__' . $name,
+					'conditions' => $this->any_device( 'show_' . $name ),
 				)
 			);
 		}
-		$this->add_color( 'title_hover_color', __( 'Title Hover Color', 'merck-digital-dynamic-post-display' ), '.dpd-card:hover .dpd-card__title', 'color', array( 'separator' => 'before', 'condition' => array( 'show_title' => 'yes' ) ) );
+		$this->add_color( 'title_hover_color', __( 'Title Hover Color', 'merck-digital-dynamic-post-display' ), '.dpd-card:hover .dpd-card__title', 'color', array( 'separator' => 'before', 'conditions' => $this->any_device( 'show_title' ) ) );
 		$this->end_controls_section();
 	}
 
@@ -285,7 +285,7 @@ trait StyleControls {
 	}
 
 	private function button_style(): void {
-		$this->start_style( 'style_button', __( 'Buttons', 'merck-digital-dynamic-post-display' ), array( 'show_button' => 'yes' ) );
+		$this->start_style( 'style_button', __( 'Buttons', 'merck-digital-dynamic-post-display' ), array(), $this->any_device( 'show_button' ) );
 		$this->button_controls( 'button', '.dpd-card__button' );
 		$this->end_controls_section();
 	}
@@ -299,7 +299,7 @@ trait StyleControls {
 	}
 
 	private function slider_style(): void {
-		$this->start_style( 'style_slider', __( 'Slider', 'merck-digital-dynamic-post-display' ), array( 'layout' => 'slider' ) );
+		$this->start_style( 'style_slider', __( 'Slider', 'merck-digital-dynamic-post-display' ), array(), $this->any_device( 'layout', array( 'slider' ) ) );
 		$this->add_size( 'arrow_size', __( 'Arrow Size', 'merck-digital-dynamic-post-display' ), '.dpd', '--dpd-arrow', 100, array( 'px' ) );
 		$this->add_color( 'arrow_color', __( 'Arrow Color', 'merck-digital-dynamic-post-display' ), '.dpd-slider__arrow' );
 		$this->add_color( 'arrow_background', __( 'Arrow Background', 'merck-digital-dynamic-post-display' ), '.dpd-slider__arrow', 'background-color' );
@@ -333,7 +333,7 @@ trait StyleControls {
 		$this->add_group( Group_Control_Background::get_type(), 'popup_background', '.dpd-popup__dialog' );
 		$this->add_box( 'popup_padding', __( 'Content Padding', 'merck-digital-dynamic-post-display' ), '.dpd-popup__scroll', 'padding' );
 		$this->add_group( Group_Control_Border::get_type(), 'popup_border', '.dpd-popup__dialog' );
-		$this->add_box( 'popup_radius', __( 'Border Radius', 'merck-digital-dynamic-post-display' ), '.dpd-popup__dialog', 'border-radius' );
+		$this->add_box( 'popup_radius', __( 'Border Radius', 'merck-digital-dynamic-post-display' ), '.dpd-popup', '--dpd-popup-radius' );
 		$this->add_group( Group_Control_Box_Shadow::get_type(), 'popup_shadow', '.dpd-popup__dialog' );
 		$this->add_color( 'popup_title_color', __( 'Title Color', 'merck-digital-dynamic-post-display' ), '.dpd-popup__title', 'color', array( 'separator' => 'before' ) );
 		$this->add_group( Group_Control_Typography::get_type(), 'popup_title_typography', '.dpd-popup__title', __( 'Title Typography', 'merck-digital-dynamic-post-display' ) );

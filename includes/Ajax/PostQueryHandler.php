@@ -32,6 +32,7 @@ final class PostQueryHandler {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified above.
 		$token = isset( $_POST['token'] ) && is_string( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
 		$page  = isset( $_POST['page'] ) && is_scalar( $_POST['page'] ) ? max( 1, absint( $_POST['page'] ) ) : 1;
+		$size  = isset( $_POST['per_page'] ) && is_scalar( $_POST['per_page'] ) ? absint( $_POST['per_page'] ) : 0;
 		// phpcs:enable
 		$config = Utils::verify( $token );
 
@@ -40,6 +41,10 @@ final class PostQueryHandler {
 		}
 
 		$config = Sanitizer::config( $config );
+		// Only sizes from the signed token are accepted, so visitors cannot request larger pages.
+		if ( in_array( $size, $config['perPageSizes'], true ) ) {
+			$config['perPage'] = $size;
+		}
 		wp_send_json_success( $this->cache->remember( $config, $page, fn(): array => $this->posts->get_page( $config, $page ) ) );
 	}
 }

@@ -242,7 +242,7 @@ npm run package</code></pre></div>
 
 		<div class="feature" id="responsive">
 			<h3>Responsive</h3>
-			<p>By default the grid uses three columns on desktop, two on tablet and one on mobile. The popup can fill the whole screen on phones.</p>
+			<p>By default the grid uses three columns on desktop, two on tablet and one on mobile. Settings with a device icon take a separate value for each Elementor breakpoint, including custom ones. This covers the layout itself, posts per page, card elements, slider options and the full-screen popup.</p>
 			<div class="devices">
 				<figure>
 					<a href="screenshots/15-tablet.png"><img loading="lazy" src="screenshots/15-tablet.png" width="1640" height="2338" alt="Two-column grid on a tablet"></a>
@@ -275,7 +275,7 @@ npm run package</code></pre></div>
 		</table></div></details>
 		<details><summary>Query Settings <span>how many, in what order</span></summary><div class="scroll"><table>
 			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
-			<tr><td>Posts Per Page</td><td>6</td><td>From 1 to 100.</td></tr>
+			<tr><td>Posts Per Page</td><td>6</td><td>From 1 to 100, per device. If the number differs, crossing a breakpoint reloads the first page.</td></tr>
 			<tr><td>Maximum Posts</td><td>0, no limit</td><td>Total across all pages. Needs pagination.</td></tr>
 			<tr><td>Order By</td><td>Date</td><td>Date, Title, Modified Date, Menu Order or Random.</td></tr>
 			<tr><td>Order</td><td>Descending</td><td>Hidden when the order is random.</td></tr>
@@ -285,7 +285,7 @@ npm run package</code></pre></div>
 		</table></div></details>
 		<details><summary>Layout Settings <span>grid, masonry, list and slider</span></summary><div class="scroll"><table>
 			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
-			<tr><td>Layout</td><td>Grid</td><td>Grid, Masonry, List or Slider.</td></tr>
+			<tr><td>Layout</td><td>Grid</td><td>Grid, Masonry, List or Slider, per device. Settings of a layout appear when any device uses it.</td></tr>
 			<tr><td>Columns</td><td>3, 2, 1</td><td>Grid and masonry. Desktop, tablet and mobile.</td></tr>
 			<tr><td>Visible Slides</td><td>3, 2, 1</td><td>Slider. Accepts steps of 0.1.</td></tr>
 			<tr><td>Slides to Scroll</td><td>1</td><td>Slider.</td></tr>
@@ -335,7 +335,7 @@ npm run package</code></pre></div>
 			<tr><td>Height, Maximum Height</td><td>Automatic, 88vh</td><td>Longer content scrolls inside.</td></tr>
 			<tr><td>Horizontal and Vertical Position</td><td>Center</td><td>Where the popup sits on screen.</td></tr>
 			<tr><td>Entrance and Exit Animation</td><td>Slide Up, Fade</td><td>Fade, Zoom, Slide Up, Slide Down, Slide Left or None.</td></tr>
-			<tr><td>Full Screen on Mobile</td><td>Off</td><td>Fills screens up to 767 px wide.</td></tr>
+			<tr><td>Full Screen</td><td>Off</td><td>Fills the whole screen, per device.</td></tr>
 		</table></div></details>
 		<details><summary>Loading Settings <span>skeleton placeholders</span></summary><div class="scroll"><table>
 			<tr><th>Setting</th><th>Default</th><th>What it does</th></tr>
@@ -364,7 +364,7 @@ npm run package</code></pre></div>
 		<p>PHP decides which posts a visitor may see. React draws the interface and asks for more when needed.</p>
 		<ol class="steps">
 			<li><strong>The page loads</strong>The widget prints an empty container with its display settings and a signed copy of the query. Visitors can read the query but cannot change it.</li>
-			<li><strong>The browser asks for posts</strong>A skeleton appears while the signed query and page number are sent to WordPress.</li>
+			<li><strong>The browser asks for posts</strong>A skeleton appears while the signed query, page number and page size are sent to WordPress.</li>
 			<li><strong>WordPress checks and answers</strong>It verifies the request, cleans the query again and returns the posts. Results for signed-out visitors are cached for up to five minutes; saving a post clears them.</li>
 			<li><strong>A visitor opens a post</strong>The popup requests that post. WordPress checks access, renders the content, and lists the styles and scripts it needs. The browser loads only what is missing.</li>
 		</ol>

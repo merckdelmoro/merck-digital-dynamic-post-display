@@ -23,7 +23,7 @@ window.mddpdConfig = {
 install();
 
 const labels = { prev: 'Previous', next: 'Next', loadMore: 'Load More', loading: 'Loading…' };
-const slider = { autoplay: 0, pauseOnHover: true, speed: 450, loop: true, arrows: true, dots: true, draggable: true, center: false };
+const slider = { autoplay: false, autoplaySpeed: 4000, pauseOnHover: true, speed: 450, loop: true, arrows: true, dots: true, draggable: true, center: false };
 
 const widget = (id, options) => {
 	const config = {
@@ -38,12 +38,14 @@ const widget = (id, options) => {
 		pagination: null,
 		action: 'popup',
 		button: 'Read More',
-		clickable: false,
+		showButton: true,
+		clickable: true,
 		slider: null,
-		popup: { title: true, image: false, link: false, close: true, overlayClose: true, entrance: 'slide-up', exit: 'fade', mobileFull: false },
+		popup: { title: true, image: false, link: false, close: true, overlayClose: true, entrance: 'slide-up', exit: 'fade' },
 		...options,
 	};
-	// The real token is signed by PHP; the fake backend only needs the page size.
+	config.visible ??= config.elements;
+	// The real token is signed by PHP; the fake backend only needs it to tell widgets apart.
 	config.token = JSON.stringify({ perPage: config.perPage, id });
 
 	const section = document.createElement('section');
@@ -56,10 +58,12 @@ const widget = (id, options) => {
 };
 
 widget('numbers', { pagination: { type: 'numbers', ...labels } });
-widget('more', { pagination: { type: 'load_more', ...labels }, button: '', clickable: true });
+widget('more', { pagination: { type: 'load_more', ...labels }, showButton: false });
 widget('masonry', { layout: 'masonry', perPage: 6, pagination: { type: 'load_more', ...labels } });
 widget('list', { layout: 'list', divider: true, pagination: { type: 'prev_next', ...labels } });
 widget('slider', { layout: 'slider', perPage: 7, slider });
 widget('center', { layout: 'slider', perPage: 5, slider: { ...slider, loop: false, center: true } });
+// dev/index.html changes its layout, page size, elements and slider options per device.
+widget('responsive', { perPage: 6, slider, visible: ['image', 'title', 'date', 'categories'], pagination: { type: 'numbers', ...labels } });
 
 import('../src/index.jsx');
