@@ -6,7 +6,8 @@
 | `npm run watch` | Rebuilds `frontend.js` and `frontend.css` on change, for work inside WordPress. |
 | `npm run build` | Production build into `assets/build/`, with source maps and manifests. |
 | `npm run preview` | Builds the demo and serves the result. |
-| `npm run package` | Builds, then creates the installable ZIP in `dist/`. |
+| `npm run package` | Builds, then creates the installable ZIP in `dist/`. Includes `src/` and the build files. |
+| `npm run plugin-zip` | Builds, then creates `merck-digital-dynamic-post-display.zip` in the plugin folder with only the files WordPress runs, from the `INCLUDE` list in `tools/plugin-zip.mjs`. |
 | `npm test` | Unit tests for the helper functions and per-device settings. |
 
 `watch` empties `assets/build/` and does not rebuild `slider.js`. Run `npm run build` after changing `PostSlider.jsx`.

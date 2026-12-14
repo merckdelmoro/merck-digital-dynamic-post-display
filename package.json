@@ -11,10 +11,12 @@
 		"build": "vite build && vite build --mode slider",
 		"preview": "vite build --config vite.demo.config.js && vite preview --config vite.demo.config.js",
 		"test": "node --test",
-		"package": "npm run build && node scripts/package.mjs"
+		"package": "npm run build && node scripts/package.mjs",
+		"plugin-zip": "npm run build && node tools/plugin-zip.mjs"
 	},
 	"devDependencies": {
 		"@vitejs/plugin-react": "^6.3.1",
+		"adm-zip": "^0.6.1",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"sass": "^1.109.0",

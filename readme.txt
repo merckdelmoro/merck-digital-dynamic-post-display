@@ -49,7 +49,7 @@ No. Private posts and drafts are refused. Password-protected posts show a notice
 
 = Where is the source code of the compiled files? =
 
-It is included in the plugin. The files in `assets/build` are compiled from the `src` folder. To build them, run `npm install` and then `npm run build` in the plugin folder.
+It is public at https://github.com/merckdelmoro/merck-digital-dynamic-post-display. The files in `assets/build` are compiled from the `src` folder in that repository. To build them, run `npm install` and then `npm run build` in a copy of the repository.
 
 == Changelog ==
 
